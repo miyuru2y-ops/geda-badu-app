@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="si" data-mode="auto"><head>
-<!-- APP_VERSION:21 -->
+<!-- APP_VERSION:22 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0e7a4b">
 <link rel="manifest" href="manifest.json">
@@ -160,7 +160,7 @@ body.simple .tabs button{font-size:16px;padding:12px 2px} body.simple .tabs .ic{
   <input id="catSearchBox" type="search" placeholder="🔍 කැටලොග් එකේ හොයන්න… (උදා: ගොටුකොළ)" autocomplete="off">
   <div id="catalogList"></div>
 </section>
-<footer>බඩුවක නම tap කළාම ඉවරයි, ගත්තා, මිල, කල් ඉකුත් දිනය ඔක්කොම එතනින්.<br><span id="appVer">v21</span></footer>
+<footer>බඩුවක නම tap කළාම ඉවරයි, ගත්තා, මිල, කල් ඉකුත් දිනය ඔක්කොම එතනින්.<br><span id="appVer">v22</span></footer>
 </main>
 
 <div id="sheetBack"></div>
@@ -394,7 +394,7 @@ body.simple .tabs button{font-size:16px;padding:12px 2px} body.simple .tabs .ic{
 (function(){
 const C = window.GedaCore;
 const CATALOG = window.GEDA_CATALOG || [];
-const APP_VERSION = 21;
+const APP_VERSION = 22;
 // APK එකේ file:// fallback එකෙන් ඇරියොත් server එකට කෙලින්ම යනවා. වෙබ් එකෙන් ඇරියොත් same origin.
 const SERVER = location.protocol.startsWith('http') ? '' : 'https://yfhbfdy513gg47ewhnjetul4.sportantics.com';
 const NATIVE = window.GedaNative || null; // අලුත් APK (v2.1+) එකේ විතරයි
@@ -598,8 +598,25 @@ function cook(){
   toast('🍳 අද උයන ප්‍රමාණය අඩු කළා (බඩු ' + cookItems.length + ')', undoable(res, 'cook', { prevCookDate: prev }));
 }
 
-function openSheet(id){ $('sheetBack').style.display = 'block'; $(id).style.display = 'block'; }
-function closeSheets(){ editingId = null; buyingId = null; stopScan(); $('sheetBack').style.display = 'none'; document.querySelectorAll('.sheet').forEach(s => s.style.display = 'none'); }
+// ⬅️ බැක් බටන් එක: ඇරිලා තියෙන කොටස වහනවා / ලිස්ට් එකට එනවා — ඇප් එක වහන්නේ ඒ දෙකම නැති වෙලාවට විතරයි
+let guard = false, ignorePop = false;
+const sheetOpen = () => [...document.querySelectorAll('.sheet')].some(x => x.style.display === 'block');
+function syncGuard(){
+  const need = sheetOpen() || tab !== 'list';
+  try {
+    if (need && !guard) { history.pushState({ g: 1 }, ''); guard = true; }
+    else if (!need && guard) { guard = false; ignorePop = true; history.back(); }
+  } catch (e) {}
+}
+window.addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; }
+  guard = false;
+  if (sheetOpen()) closeSheets();
+  else if (tab !== 'list') { tab = 'list'; render(); window.scrollTo(0, 0); }
+  syncGuard();
+});
+function openSheet(id){ setTimeout(syncGuard, 0); $('sheetBack').style.display = 'block'; $(id).style.display = 'block'; }
+function closeSheets(){ setTimeout(syncGuard, 0); editingId = null; buyingId = null; stopScan(); $('sheetBack').style.display = 'none'; document.querySelectorAll('.sheet').forEach(s => s.style.display = 'none'); }
 $('sheetBack').onclick = closeSheets;
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 
@@ -794,6 +811,7 @@ $('linkSave').onclick = () => {
 
 // ---------- render ----------
 function render(){
+  setTimeout(syncGuard, 0);
   const y = window.scrollY;
   renderHeader();
   const views = ['list','low','shop','req','pay','month','catalog'];
