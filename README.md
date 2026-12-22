@@ -92,3 +92,8 @@ AI වියදම පාලනයට: `AI_DAILY_LIMIT` (default දවසට 60
 
 ## web v22
 - Android ⬅️ back බටන් එක: ඇරිලා තියෙන කොටස වහනවා → ලිස්ට් එකට එනවා → ඊට පස්සේ විතරයි ඇප් එක වහන්නේ (history guard, APK අලුත් කරන්න ඕන නැහැ)
+
+## APK v3.6 — Google Play (internal testing)
+- Flavors දෙකක්: `direct` (GitHub Release එකෙන් තමන්ම update වෙන APK) සහ `play` (AAB — self-update code සහ REQUEST_INSTALL_PACKAGES නැහැ)
+- targetSdk 36, edge-to-edge/keyboard insets; release එකට `geda-badu-play.aab` එකත් දානවා
+- `public/privacy.html` = privacy policy. Play එකට හැම upload එකකටම `versionCode` වැඩි කරන්න

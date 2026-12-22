@@ -2,13 +2,13 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'lk.gedabaduapp'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'lk.gedabaduapp'   // දැනට install කරලා තියෙන app එකේ නමමයි — එතකොට උඩින් update වෙනවා
         minSdk 24
-        targetSdk 35
-        versionCode 23
-        versionName '3.5'
+        targetSdk 36
+        versionCode 24
+        versionName '3.6'
     }
     signingConfigs {
         release {
@@ -26,6 +26,12 @@ android {
             minifyEnabled false
             signingConfig System.getenv('GEDA_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
         }
+    }
+    // direct = අපි කෙලින්ම දෙන APK (තමන්ම update වෙනවා) | play = Google Play එකට (AAB, update එන්නේ Play එකෙන්)
+    flavorDimensions = ['store']
+    productFlavors {
+        direct { dimension 'store' }
+        play { dimension 'store' }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

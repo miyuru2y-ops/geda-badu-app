@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 
 /** GitHub Release එකේ අලුත් APK එකක් තියෙනවද බලලා, එක tap එකෙන් download + install. */
 public class UpdateChecker {
+    static final boolean SELF_UPDATE = true;
     static final String BASE = "https://github.com/miyuru2y-ops/geda-badu-app/releases/latest/download/";
 
     static void check(Activity act) { check(act, false); }

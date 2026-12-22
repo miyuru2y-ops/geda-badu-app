@@ -26,6 +26,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import com.google.mlkit.vision.barcode.common.Barcode;
@@ -55,9 +57,18 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
-        webView.setFitsSystemWindows(true);
         webView.setBackgroundColor(Color.parseColor("#f2f5f2"));
-        setContentView(webView);
+        // Android 15+ edge-to-edge: status bar / navigation bar / keyboard එකට යට නොවෙන්න ඉඩ තියනවා
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#f2f5f2"));
+        root.addView(webView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener((v, in) -> {
+            android.graphics.Insets b = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            v.setPadding(b.left, b.top, b.right, b.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        else root.setFitsSystemWindows(true);
+        setContentView(root);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
