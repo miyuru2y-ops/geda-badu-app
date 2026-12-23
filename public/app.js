@@ -1460,6 +1460,7 @@ function hideHome(){
 }
 // 401 එකක් වුණත් අපේ server එකෙන්ම ආපු එකක් නම් විතරයි විශ්වාස කරන්නේ (Wi-Fi login පිටුවක් / proxy එකක් නෙවෙයි)
 async function isAuth(r){ if (r.status !== 401) return false; const j = await r.clone().json().catch(() => null); if (j && j.error === 'auth') return true; throw new Error('401?'); }
+async function homeView(r){ const v = await r.json(); if (!v || !v.home || v.home.householdId !== ses.hid) throw new Error('not our server'); return v; }
 
 // ---------- ගෙදර සම්පූර්ණයෙන්ම මැකීම ----------
 // මැකීමේ ඉල්ලීම යන්නේ user නම ගහලා තහවුරු කළ වෙලාවට, එක පාරයි. උත්තරය නැති වුණොත් / app එක මැරුණොත් කවදාවත් තනියම ආයේ මකන්නේ නැහැ:
@@ -1498,6 +1499,7 @@ async function resolveHidden(){
     const r = await api('/api/state?v=0', { leaving: true });
     if (await isAuth(r)) return resolvedGone();
     if (!r.ok) throw new Error('state ' + r.status);
+    await homeView(r);
     online = true; leaveGone = true; showUnsure(true); // තියෙනවා: දත්ත පෙන්නන්නේ නැහැ, user තෝරනවා
   } catch (e) { online = false; if (!e.stale) obErr('⚠️ තාම server එකෙන් අහන්න බැරි වුණා — නෙට් ආවම ආයේ බලනවා'); }
   finally { leaveBusy = false; }
@@ -1519,7 +1521,8 @@ async function finishLeave(){
       queue = queue.filter(op => !done.has(op.uid)); saveQueue(); if (queue.length === n) throw new Error('ops');
     }
     const r = await api('/api/leave', { method: 'POST', body: {}, leaving: true });
-    if (r.ok || await isAuth(r)) return leaveDone(); // 401 = කලින් උත්සාහය server එකේ ඉවරයි, උත්තරය විතරයි නැති වුණේ
+    if (r.ok && (await r.json()).ok === true) return leaveDone(); // 200 එකක් මදි: Wi-Fi login පිටුවකුත් 200 දෙනවා
+    if (await isAuth(r)) return leaveDone(); // 401 = කලින් උත්සාහය server එකේ ඉවරයි, උත්තරය විතරයි නැති වුණේ
     if (r.status === 400 || r.status === 409) return await stayHome((await r.json().catch(() => ({}))).error || 'http' + r.status);
     throw new Error('leave ' + r.status);
   } catch (e) { online = false; if (!e.stale) obErr('⚠️ තාම server එකට කියන්න බැරි වුණා — තනියම ආයේ උත්සාහ කරනවා'); }
@@ -1530,7 +1533,7 @@ async function stayHome(code){
   const r = await api('/api/state?v=0', { leaving: true });
   if (await isAuth(r)) return ses.leaving === 1 ? leaveDone() : resolvedGone();
   if (!r.ok) throw new Error('state ' + r.status);
-  const v = await r.json();
+  const v = await homeView(r);
   delete ses.leaving; keepSession(); LS.set('gb4_session', ses); myName = ses.name; revoked = false; online = true; lastOk = Date.now();
   setBase(v); pushNative(); obHide(); rebuild(); render(); flushSoon(); toast(code ? errTxt({ code }) : '🏠 ගෙදරම ඉන්නවා');
   try { if (NATIVE && NATIVE.refreshWidget) NATIVE.refreshWidget(); } catch (e) {}
