@@ -177,6 +177,15 @@ public class MainActivity extends Activity {
             return getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).getString("queue:" + hid, "[]");
         }
 
+        /** දැන් ඉන්න ගෙදර ("" = අයින් වුණා). නැත්නම් null */
+        @JavascriptInterface public boolean keepSession(String json) {
+            return getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).edit().putString("session", json).commit();
+        }
+
+        @JavascriptInterface public String keptSession() {
+            return getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).getString("session", null);
+        }
+
         @JavascriptInterface public String notifStatus() {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             boolean on = nm != null && nm.areNotificationsEnabled();
@@ -203,7 +212,7 @@ public class MainActivity extends Activity {
 
         /** ගෙදරින් අයින් වුණාම: token, alarm, widget, photo ඔක්කොම */
         @JavascriptInterface public void clearAll() {
-            getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+            getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).edit().clear().putString("session", "").commit(); // මැකීම සහ සලකුණ එකම ලිවීමකින්
             DoseScheduler.scheduleAll(MainActivity.this);
             GedaWidget.refresh(MainActivity.this);
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE); if (nm != null) nm.cancelAll();

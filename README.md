@@ -7,7 +7,7 @@
 - ෆෝන් එකකට token එකක් (server එකේ HMAC එක විතරයි). ගෙදර තෝරන්නේ token එකෙන්; client එවන id එකකින් කවදාවත් නෙවෙයි.
 - ආරාධනා කෝඩ්: අකුරු 12, පැය 24, එක පාරයි. ප්‍රතිසාධන කෝඩ්: අකුරු 20, පාවිච්චි කළාම මාරු වෙනවා.
 - 👑 ප්‍රධානියා: ආරාධනා, අයින් කිරීම, backup දැමීම, ගෙදර මැකීම. සාමාජික: ලිස්ට් එකේ හැම දෙයක්ම.
-- වෙනස්කම් "ops" විදිහට; offline queue ගෙදරකට වෙනම; uid එකෙන් දෙගුණ වීම නවත්තනවා.
+- වෙනස්කම් "ops" විදිහට; offline queue ගෙදරකට වෙනම; uid එකෙන් දෙගුණ වීම නවත්තනවා. APK එකේ queue එකයි session එකයි SharedPreferences එකේත් (`commit()`), localStorage එක disk එකට යන්න කලින් process එක මැරුණත් නැති නොවෙන්න.
 - APK එකේ වෙබ් UI එක ඇතුළේම. `/api/` විතරයි නෙට් එකට.
 
 ## Server එක
@@ -25,7 +25,10 @@ Config එකක් අඩු / වැරදි නම් හැම API එක�
 ## Tests
 ```
 npm test                                   # server, isolation, migration
-PLAYWRIGHT=<playwright path> node test/ui/ui.js   # browser: ගෙවල් / ෆෝන් කීපයක්
+PLAYWRIGHT=<playwright path> node test/ui/ui.js            # browser: ගෙවල් / ෆෝන් කීපයක්
+PLAYWRIGHT=… CHROME=… node test/ui/durable.js            # queue / logout / switch: process එක මැරුණත්
+PLAYWRIGHT=… CHROME=… node test/ui/sync-regression.js    # පරක්කු / නැති වුණු උත්තර
+# Android emulator: test/android/README-SI.md
 ```
 
 ## Build

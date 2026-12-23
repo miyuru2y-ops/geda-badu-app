@@ -32,6 +32,17 @@ const LS = {
 // S     = base + queue (තිරයේ පේන්නේ මේක)
 // ses   = මේ ෆෝන් එක අයිති ගෙදර {hid, did, token, role, name, home}. ගෙදරකට වෙනම base / queue — ගෙවල් දෙකක දත්ත කවදාවත් මිශ්‍ර වෙන්නේ නැහැ.
 let ses = LS.get('gb4_session', null);
+// localStorage මැකීමත් disk එකට යන්නේ පස්සේ: ගෙදරින් අයින් වුණු / මාරු වුණු ගමන් process එක මැරුණොත් පරණ ගෙදර ආපහු මතු වෙනවා.
+// ඒ නිසා APK එකේ සලකුණ තමයි හරි: '' = අයින් වුණා, JSON = දැන් ඉන්න ගෙදර, null = දන්නේ නැහැ (RC1 එකෙන් update වුණු ෆෝන් එකක්) → localStorage එක.
+(function(){
+  let k = null; try { if (NATIVE && NATIVE.keptSession) k = NATIVE.keptSession(); if (k) k = JSON.parse(k); } catch (e) { return; }
+  if (k == null) return;
+  const keep = k ? 'gb4:' + k.hid + ':' : null;
+  try { Object.keys(localStorage).forEach(x => { if (x.startsWith('gb4:') && !(keep && x.startsWith(keep))) LS.del(x); }); } catch (e) {}
+  if (!k) { ses = null; LS.del('gb4_session'); LS.del('gb4_rec'); }
+  else if (!ses || ses.did !== k.did) { ses = k; LS.set('gb4_session', ses); }
+})();
+function keepSession(){ try { if (NATIVE && NATIVE.keepSession) NATIVE.keepSession(ses ? JSON.stringify(ses) : ''); } catch (e) {} }
 if (ses && (!ses.token || !/^h[0-9a-f]{32}$/.test(ses.hid || ''))) ses = null;
 const kBase = () => 'gb4:' + ses.hid + ':base', kQueue = () => 'gb4:' + ses.hid + ':queue';
 let base = ses ? LS.get(kBase(), null) : null;
@@ -1402,7 +1413,7 @@ ob.addEventListener('click', e => {
 function begin(j){
   const n = { hid: j.householdId, did: j.deviceId, token: j.token, role: j.role, name: j.name, home: j.homeName };
   if (!LS.set('gb4_session', n)) throw Object.assign(new Error(), { code: 'storage' });
-  epoch++; ses = n; revoked = false; myName = n.name; base = null; queue = loadQueue(); lastOk = Date.now(); online = true;
+  epoch++; ses = n; revoked = false; myName = n.name; base = null; queue = loadQueue(); lastOk = Date.now(); online = true; keepSession();
   tab = 'list'; cat = 'සියල්ල'; place = ''; searchText = ''; $('searchBox').value = '';
   setBase(j.state); rebuild(); pushNative(); render(); checkAI();
   const after = () => { offerLegacy(j.migrated); toast('🏠 “' + n.home + '” ගෙදරට සාදරයෙන් පිළිගන්නවා'); flushSoon(); };
@@ -1425,6 +1436,7 @@ function endSession(){
 function showRevoked(){
   closeSheets();
   try { if (NATIVE && NATIVE.clearAll) NATIVE.clearAll(); } catch (e) {} lastDosesJson = '';
+  keepSession(); saveQueue(); // තාම "අයින් වුණා" නෙවෙයි: නොයැවූ වෙනස්කම් මකන්නේ user කිව්වොත් විතරයි
   obShow(`<h2>🔐 මේ ෆෝන් එකට දැන් අවසර නැහැ</h2><p>“${esc(ses ? ses.home : '')}” ගෙදරින් මේ ෆෝන් එක අයින් කරලා, නැත්නම් ගෙදර මකලා.</p>${queue.length ? `<p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් මේ ෆෝන් එකේ තියෙනවා.</p>` : ''}
     <button class="btn primary" data-ob="retry">🔄 ආයේ බලන්න</button><button class="btn danger" data-ob="wipe">🗑️ මේ ෆෝන් එකේ පිටපත මකලා අලුතෙන් පටන් ගන්න</button>`);
 }
