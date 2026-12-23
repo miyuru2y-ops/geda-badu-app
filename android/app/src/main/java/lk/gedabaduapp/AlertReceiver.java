@@ -28,7 +28,8 @@ public class AlertReceiver extends BroadcastReceiver {
             return;
         }
         if (DoseScheduler.ACTION.equals(a)) {
-            // 💊 බෙහෙත් වෙලාව
+            // 💊 බෙහෙත් වෙලාව. ගෙදරින් අයින් වෙලා නම් ඉතුරු වුණු alarm එකක් පෙන්නන්නෙත්, ආයේ දාන්නෙත් නැහැ
+            if (ctx.getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).getString("key", "").isEmpty()) return;
             try {
                 org.json.JSONObject d = new org.json.JSONObject(intent.getStringExtra("dose"));
                 String who = d.optString("who", ""), unit = d.optString("unit", "");

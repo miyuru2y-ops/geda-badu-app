@@ -40,12 +40,12 @@ let ses = LS.get('gb4_session', null);
   const keep = k ? 'gb4:' + k.hid + ':' : null;
   try { Object.keys(localStorage).forEach(x => { if (x.startsWith('gb4:') && !(keep && x.startsWith(keep))) LS.del(x); }); } catch (e) {}
   if (!k) { ses = null; LS.del('gb4_session'); LS.del('gb4_rec'); }
-  else if (!ses || ses.did !== k.did) { ses = k; LS.set('gb4_session', ses); }
+  else if (!ses || ses.did !== k.did || !ses.leaving !== !k.leaving) { ses = k; LS.set('gb4_session', ses); }
 })();
 function keepSession(){ try { if (NATIVE && NATIVE.keepSession) NATIVE.keepSession(ses ? JSON.stringify(ses) : ''); } catch (e) {} }
 if (ses && (!ses.token || !/^h[0-9a-f]{32}$/.test(ses.hid || ''))) ses = null;
 const kBase = () => 'gb4:' + ses.hid + ':base', kQueue = () => 'gb4:' + ses.hid + ':queue';
-let base = ses ? LS.get(kBase(), null) : null;
+let base = ses && !ses.leaving ? LS.get(kBase(), null) : null; // leaving = අයින් වෙන්න තීරණය කළා, server එක තාම තහවුරු කළේ නැහැ → දත්ත පෙන්නන්නේ නැහැ
 // localStorage එක disk එකට යන්නේ තත්පර කීපයකට පස්සේ. ඒ අතරේ process එක මැරුණොත් නොයැවූ වෙනස නැති වෙනවා → APK එකේ දෙවෙනි පිටපතක් (uid එකම නිසා server එකේ දෙගුණ වෙන්නේ නැහැ)
 function loadQueue(){
   const q = LS.get(kQueue(), []);
@@ -82,6 +82,7 @@ rebuild();
 // ---------- network ----------
 async function api(path, opts){
   opts = opts || {};
+  if (ses && ses.leaving && !opts.leaving && !opts.anon) throw new Error('leaving'); // අයින් වෙමින් ඉද්දී ගෙදර දත්ත ඉල්ලන්නේ නැහැ (settings, backup…)
   const headers = Object.assign({}, opts.headers || {});
   if (ses && !opts.anon) { headers['Authorization'] = 'Bearer ' + ses.token; headers['X-Household'] = ses.hid; }
   const ep = epoch;
@@ -91,7 +92,7 @@ async function api(path, opts){
   try {
     const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
     if (ep !== epoch) throw Object.assign(new Error('switched'), { stale: true });
-    if (r.status === 401 && !opts.anon) { revoked = true; showRevoked(); throw Object.assign(new Error('auth'), { auth: true }); }
+    if (r.status === 401 && !opts.anon && !opts.leaving) { revoked = true; showRevoked(); throw Object.assign(new Error('auth'), { auth: true }); }
     return r;
   } finally { clearTimeout(t); }
 }
@@ -104,6 +105,7 @@ function setBase(view){
 }
 
 async function sync(){
+  if (ses && ses.leaving) return finishLeave();
   if (inflight || !ses || revoked) return; inflight = true; lastTry = Date.now();
   const ep = epoch;
   const wasOnline = online;
@@ -1288,7 +1290,7 @@ function applyLook(){
   $('densBtn').textContent = density ? 'ON' : 'OFF';
   $('simpleBtn').textContent = simple ? 'ON' : 'OFF';
 }
-function pushNative(){ try { if (NATIVE && NATIVE.setConfig) NATIVE.setConfig(ses && !revoked ? ses.token : '', myName || ''); } catch (e) {} }
+function pushNative(){ try { if (NATIVE && NATIVE.setConfig) NATIVE.setConfig(ses && !revoked && !ses.leaving ? ses.token : '', myName || ''); } catch (e) {} }
 $('swatches').innerHTML = THEMES.map(c => `<button class="swatch" data-theme="${c}" style="background:${c}" aria-label="පාට"></button>`).join('');
 $('swatches').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; theme = b.dataset.theme; LS.set('geda2_theme', theme); applyLook(); };
 $('densBtn').onclick = () => { density = !density; LS.set('geda2_density', density); applyLook(); render(); };
@@ -1298,7 +1300,7 @@ $('setBtn').onclick = () => {
   $('diag').textContent = 'App v' + APP_VERSION + (NATIVE ? ' • APK ' + (NATIVE.version ? NATIVE.version() : '') : '') + ' • දත්ත version ' + (base ? base.version : '—') + ' • යවන්න ඉතිරි ' + queue.length;
   if (NATIVE && NATIVE.notifStatus) { $('notifRow').style.display = 'flex'; $('notifState').textContent = NATIVE.notifStatus(); }
   $('speakBtn').textContent = speakOn ? 'ON' : 'OFF';
-  $('homeTitle').textContent = ses ? ses.home : '';
+  $('homeTitle').textContent = ses && !ses.leaving ? ses.home : '';
   $('impOpen').style.display = ses && ses.role === 'owner' ? '' : 'none';
   openSheet('setSheet');
 };
@@ -1400,6 +1402,9 @@ ob.addEventListener('click', e => {
   if (a === 'recDone') { if (!$('obSaved').checked) return obErr('මුලින් කෝඩ් එක ලියාගෙන කොටුව tick කරන්න'); obHide(); const f = recDone; recDone = null; LS.del('gb4_rec'); if (f) f(); return; }
   if (a === 'retry') { revoked = false; obHide(); sync().then(() => { if (!revoked) { pushNative(); render(); } }); return; }
   if (a === 'wipe') { if (!confirm('මේ ෆෝන් එකේ තියෙන ලිස්ට් එකේ පිටපත' + (queue.length ? ' සහ නොයැවූ වෙනස්කම් ' + queue.length : '') + ' මකන්නද?')) return; endSession(); return; }
+  if (a === 'leaveRetry') return void obBusy(b, finishLeave);
+  if (a === 'stay') { if (leaveBusy) return obErr('⏳ පොඩ්ඩක් ඉඳලා ආයේ ඔබන්න'); leaveBusy = true; obBusy(b, stayHome).then(() => { leaveBusy = false; }); return; }
+  if (a === 'leaveWipe') { endSession(); return; }
   if (a === 'reload') return location.reload();
   const consent = () => { if (!$('obOk').checked) throw Object.assign(new Error(), { say: 'ඉදිරියට යන්න කොටුව tick කරන්න' }); return true; };
   if (a === 'doCreate') { const v = guardForm(() => ({ homeName: need1('obHome', 'ගෙදරට නමක් දාන්න'), name: need1('obWho', 'ඔයාගේ නම දාන්න'), starter: $('obStart').checked, consent: consent(), nonce: obNonce })); if (v) obBusy(b, async () => begin(await post('/api/household', v, true))); return; }
@@ -1430,8 +1435,56 @@ function endSession(){
   if (ses) { LS.del(kBase()); LS.del(kQueue()); } LS.del('gb4_session'); LS.del('gb4_rec');
   epoch++; ses = null; base = null; queue = []; S = null; revoked = false; myName = ''; lastDosesJson = '';
   try { if (NATIVE && NATIVE.clearAll) NATIVE.clearAll(); else pushNative(); } catch (e) {}
-  closeSheets(); $('alerts').innerHTML = ''; ['list','low','shop','req','pay','month'].forEach(v => { const el = $('view-' + v); if (!['list','req'].includes(v)) el.innerHTML = ''; }); $('items').innerHTML = ''; $('reqList').innerHTML = '';
+  clearViews();
   render(); obWelcome();
+}
+function clearViews(){
+  closeSheets(); $('alerts').innerHTML = ''; ['list','low','shop','req','pay','month'].forEach(v => { const el = $('view-' + v); if (!['list','req'].includes(v)) el.innerHTML = ''; }); $('items').innerHTML = ''; $('reqList').innerHTML = '';
+}
+
+// ---------- ගෙදරින් අයින් වීම: තීරණය disk එකේ → දත්ත හංගනවා → network ----------
+// උත්තරය නැති වුණත් / app එක මැරුණත් ආපහු ඇරියම දත්ත පේන්නේ නැහැ; ඉතිරි ටික තනියම ඉවර කරනවා. නොයැවූ වෙනස්කම් ඒ ගෙදරටම යවනකල් තියාගන්නවා.
+let leaveBusy = false, leaveGone = false;
+function hideHome(){
+  let kept = false; try { if (NATIVE && NATIVE.hideHome) kept = NATIVE.hideHome(JSON.stringify(ses)); else { keepSession(); pushNative(); if (NATIVE && NATIVE.setDoses) NATIVE.setDoses('[]'); } } catch (e) {}
+  if (!LS.set('gb4_session', ses) && !kept) return false;
+  LS.del(kBase()); LS.del('gb4_rec'); epoch++; base = null; S = null; myName = ''; lastDosesJson = ''; leaveGone = false;
+  clearViews(); render();
+  obShow(`<h2>🚪 ගෙදරින් අයින් වෙමින්…</h2><p>ලිස්ට් එක මේ ෆෝන් එකේ දැන් පේන්නේ නැහැ. නෙට් තියෙන වෙලාවක app එක ඇරලා තිබ්බම මේක තනියම ඉවර වෙනවා.</p>${queue.length ? `<p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් මුලින් ගෙදරට යවනවා.</p>` : ''}
+    <button class="btn primary" data-ob="leaveRetry">🔄 දැන් ආයේ උත්සාහ කරන්න</button><button class="btn" data-ob="stay">↩️ අයින් වෙන්නේ නැහැ (නෙට් ඕන)</button>`);
+  return true;
+}
+function leaveDone(){
+  if (!queue.length) { endSession(); toast('🚪 ගෙදරින් අයින් වුණා'); return; }
+  leaveGone = true; // වෙන කෙනෙක් මේ ෆෝන් එක කලින්ම අයින් කරලා: යවන්න තැනක් නැහැ, ඒත් නිහඬව මකන්නේ නැහැ
+  obShow(`<h2>🚪 මේ ෆෝන් එක දැනටමත් අයින් කරලා</h2><p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් ගෙදරට යවන්න බැරි වුණා.</p><button class="btn danger" data-ob="leaveWipe">🗑️ ඒවා මකලා ඉවර කරන්න</button>`);
+}
+async function finishLeave(){
+  if (leaveBusy || leaveGone || !ses || !ses.leaving) return; leaveBusy = true; lastTry = Date.now(); obErr('');
+  try {
+    while (queue.length) {
+      const r = await api('/api/ops', { method: 'POST', body: { ops: queue.slice(0, 200) }, leaving: true });
+      if (r.status === 401) return leaveDone();
+      if (!r.ok) throw new Error('ops ' + r.status);
+      const done = new Set((await r.json()).results.map(x => x.uid)), n = queue.length;
+      queue = queue.filter(op => !done.has(op.uid)); saveQueue(); if (queue.length === n) throw new Error('ops');
+    }
+    const r = await api('/api/leave', { method: 'POST', body: {}, leaving: true });
+    if (r.ok || r.status === 401) return leaveDone(); // 401 = කලින් උත්සාහය server එකේ ඉවරයි, උත්තරය විතරයි නැති වුණේ
+    if (r.status === 400 || r.status === 409) return await stayHome((await r.json().catch(() => ({}))).error || 'http' + r.status);
+    throw new Error('leave ' + r.status);
+  } catch (e) { online = false; if (!e.stale) obErr('⚠️ තාම server එකට කියන්න බැරි වුණා — තනියම ආයේ උත්සාහ කරනවා'); }
+  finally { leaveBusy = false; }
+}
+// ආපහු පෙන්නන්නේ server එක "තාම සාමාජිකයෙක්" කිව්වොත් විතරයි — offline කාටවත් මේකෙන් දත්ත ආපහු ගන්න බැහැ
+async function stayHome(code){
+  const r = await api('/api/state?v=0', { leaving: true });
+  if (r.status === 401) return leaveDone();
+  if (!r.ok) throw new Error('state ' + r.status);
+  const v = await r.json();
+  delete ses.leaving; keepSession(); LS.set('gb4_session', ses); myName = ses.name; online = true; lastOk = Date.now();
+  setBase(v); pushNative(); obHide(); rebuild(); render(); flushSoon(); toast(code ? errTxt({ code }) : '🏠 ගෙදරම ඉන්නවා');
+  try { if (NATIVE && NATIVE.refreshWidget) NATIVE.refreshWidget(); } catch (e) {}
 }
 function showRevoked(){
   closeSheets();
@@ -1443,6 +1496,7 @@ function showRevoked(){
 
 let homeInfo = null;
 async function openHome(){
+  if (!ses || ses.leaving) return;
   closeSheets(); $('homeH').textContent = '👥 ' + ses.home; $('homeBody').innerHTML = '<p class="muted">පූරණය වෙනවා…</p>'; openSheet('homeSheet');
   try { homeInfo = await (async () => { const r = await api('/api/household'); if (!r.ok) throw new Error(); return r.json(); })(); renderHome(); } catch (e) { $('homeBody').innerHTML = '<p class="low">' + esc(errTxt(e)) + '</p>'; }
 }
@@ -1471,9 +1525,10 @@ $('homeBody').addEventListener('click', async e => {
     else if (a === 'rename') { const n = prompt('ගෙදර නම', ses.home); if (n && n.trim()) set(await post('/api/household/rename', { homeName: n.trim() })); }
     else if (a === 'rec') { if (confirm('අලුත් කෝඩ් එකක් හැදුවම පරණ එක වැඩ කරන්නේ නැහැ. හදන්නද?')) { const j = await post('/api/household/recovery'); LS.set('gb4_rec', { hid: ses.hid, code: j.recoveryCode }); closeSheets(); showCode(j.recoveryCode, null); } }
     else if (a === 'leave') {
-      if (queue.length) await sync();
-      if (!confirm((queue.length ? '⚠️ නොයැවූ වෙනස්කම් ' + queue.length + 'ක් නැති වෙනවා!\n\n' : '') + '“' + ses.home + '” ගෙදරින් අයින් වෙන්නද? ආයේ එන්න අලුත් ආරාධනා කෝඩ් එකක් ඕන.')) return;
-      await post('/api/leave'); endSession();
+      if (!confirm((queue.length ? '⏳ නොයැවූ වෙනස්කම් ' + queue.length + 'ක් මුලින් ගෙදරට යවනවා.\n\n' : '') + '“' + ses.home + '” ගෙදරින් අයින් වෙන්නද? ආයේ එන්න අලුත් ආරාධනා කෝඩ් එකක් ඕන.')) return;
+      ses.leaving = 1; if (!hideHome()) { delete ses.leaving; return toast('⚠️ ෆෝන් එකේ ඉඩ මදි — ඉඩ හදලා ආයේ උත්සාහ කරන්න'); }
+      guard = false; tab = 'list'; // නැත්නම් syncGuard() එකේ history.back() එක reload එක අවලංගු කරනවා
+      location.reload(); // හැංගිච්ච කොටස් වල / memory එකේ ඉතිරි දත්තත් යනවා. /api/leave යවන්නේ boot() එකෙන්, ඊට පස්සේ
     } else if (a === 'destroy') {
       const n = prompt('⚠️ බඩු, වියදම්, බෙහෙත්, backup ඔක්කොම හැමෝටම සදහටම මැකෙනවා. ආපහු ගන්න බැහැ.\n\nමකන්න නම් ගෙදර නම ගහන්න: ' + ses.home);
       if (n == null) return; await post('/api/household/delete', { confirm: n }); endSession(); toast('🗑️ ගෙදර සහ දත්ත මැකුවා');
@@ -1485,6 +1540,7 @@ async function boot(){
   if (NATIVE && NATIVE.configured && !NATIVE.configured()) return obShow('<h2>⚙️ තාම සූදානම් නැහැ</h2><p>මේ build එක server එකකට සම්බන්ධ කරලා නැහැ, ඒ නිසා කිසිම දත්තයක් යවන්නෙත් ගන්නෙත් නැහැ.</p><p class="muted">Release build එකක් හදද්දී GEDA_SERVER_URL දෙන්න ඕන.</p>');
   const m = location.hash.match(/invite=([0-9A-Za-z-]+)/); if (m) history.replaceState(null, '', location.pathname);
   const rec = LS.get('gb4_rec', null);
+  if (ses && ses.leaving) { hideHome(); finishLeave(); return; }
   if (ses) {
     if (rec && rec.hid === ses.hid) showCode(rec.code, null); else if (rec) LS.del('gb4_rec'); // කෝඩ් එක ලියාගන්න කලින් app එක වැහුණා නම්
     if (m) toast('දැනටමත් “' + ses.home + '” ගෙදරේ ඉන්නවා. වෙන ගෙදරකට යන්න මුලින් මේකෙන් අයින් වෙන්න.');

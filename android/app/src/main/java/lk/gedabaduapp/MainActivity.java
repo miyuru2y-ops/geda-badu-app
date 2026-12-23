@@ -211,12 +211,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean configured() { return Net.CONFIGURED; }
 
         /** ගෙදරින් අයින් වුණාම: token, alarm, widget, photo ඔක්කොම */
-        @JavascriptInterface public void clearAll() {
-            getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).edit().clear().putString("session", "").commit(); // මැකීම සහ සලකුණ එකම ලිවීමකින්
+        @JavascriptInterface public void clearAll() { wipe("", false); }
+
+        /** අයින් වෙන්න තීරණය කළා, server එක තාම දන්නේ නැහැ: නොයැවූ queue එක හැර ඔක්කොම මකනවා */
+        @JavascriptInterface public boolean hideHome(String session) { return wipe(session, true); }
+
+        private boolean wipe(String session, boolean keepQueue) {
+            android.content.SharedPreferences p = getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE);
+            android.content.SharedPreferences.Editor e = p.edit().clear().putString("session", session); // මැකීම සහ සලකුණ එකම ලිවීමකින්
+            if (keepQueue) for (Map.Entry<String, ?> x : p.getAll().entrySet()) if (x.getKey().startsWith("queue:")) e.putString(x.getKey(), (String) x.getValue());
+            boolean ok = e.commit();
             DoseScheduler.scheduleAll(MainActivity.this);
             GedaWidget.refresh(MainActivity.this);
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE); if (nm != null) nm.cancelAll();
             File[] old = new File(getCacheDir(), "photos").listFiles(); if (old != null) for (File f : old) f.delete();
+            return ok;
         }
     }
 

@@ -34,8 +34,10 @@ public class GedaWidget extends AppWidgetProvider {
     }
 
     static void update(Context ctx, AppWidgetManager mgr, int[] ids, JSONObject j) {
+        SharedPreferences p = ctx.getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE);
+        if (p.getString("key", "").isEmpty()) j = new JSONObject();   // ගෙදරක නැහැ / අයින් වෙමින්: පරණ දත්ත පෙන්නන්නේ නැහැ
         if (j == null) {
-            try { j = new JSONObject(ctx.getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).getString("widget", "{}")); } catch (Exception e) { j = new JSONObject(); }
+            try { j = new JSONObject(p.getString("widget", "{}")); } catch (Exception e) { j = new JSONObject(); }
         }
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget);
         int lowCount = j.optInt("lowCount", 0), shop = j.optInt("shop", 0);
