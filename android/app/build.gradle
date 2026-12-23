@@ -1,14 +1,22 @@
 plugins { id 'com.android.application' }
 
+// Public RC. කිසිම server ලිපිනයක් source එකේ නැහැ — build එකේදී දෙන්න ඕන:
+//   gradle bundleRelease -PgedaServerUrl=https://example.lk        (නැත්නම් env GEDA_SERVER_URL)
+// නොදුන්නොත් app එක "සූදානම් නැහැ" කියලා පෙන්නනවා, කොහේටවත් දත්ත යවන්නේ නැහැ (fail closed).
+def serverUrl = (project.findProperty('gedaServerUrl') ?: System.getenv('GEDA_SERVER_URL') ?: '').trim().replaceAll('/+$', '')
+if (serverUrl && !(serverUrl ==~ /https:\/\/[a-z0-9.-]+\.[a-z]{2,}/)) throw new GradleException('gedaServerUrl must be https://host (no path, no port)')
+def appId = (project.findProperty('gedaAppId') ?: 'lk.gedabadu.home').toString()
+
 android {
     namespace 'lk.gedabaduapp'
     compileSdk 36
     defaultConfig {
-        applicationId 'lk.gedabaduapp'   // දැනට install කරලා තියෙන app එකේ නමමයි — එතකොට උඩින් update වෙනවා
+        applicationId appId              // පවුලේ app එකට (lk.gedabaduapp) වෙනස් — ඒකට උඩින් install වෙන්නේ නැහැ
         minSdk 24
         targetSdk 36
-        versionCode 24
-        versionName '3.6'
+        versionCode 40001
+        versionName '4.0.0-rc.1'
+        buildConfigField 'String', 'SERVER_URL', '"' + serverUrl + '"'
     }
     signingConfigs {
         release {
@@ -22,28 +30,28 @@ android {
         }
     }
     buildTypes {
+        debug { applicationIdSuffix '.debug' }
         release {
             minifyEnabled false
-            signingConfig System.getenv('GEDA_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+            // key එකක් නැත්නම් unsigned — debug key එකකින් release එකක් sign වෙන්නේ නැහැ
+            signingConfig System.getenv('GEDA_KEYSTORE') ? signingConfigs.release : null
         }
     }
-    // direct = අපි කෙලින්ම දෙන APK (තමන්ම update වෙනවා) | play = Google Play එකට (AAB, update එන්නේ Play එකෙන්)
-    flavorDimensions = ['store']
-    productFlavors {
-        direct { dimension 'store' }
-        play { dimension 'store' }
-    }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { checkReleaseBuilds false; abortOnError false }
     buildFeatures { buildConfig true }
 }
 
+// වෙබ් app එක APK එක ඇතුළේ — server එකෙන් code load වෙන්නේ නැහැ
+def web = tasks.register('bundleWeb', Copy) {
+    from('../../public') { include 'index.html', 'app.js', 'core.js', 'catalog.js', 'icon.png', 'manifest.json', 'privacy.html' }
+    into layout.buildDirectory.dir('webAssets')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('webAssets'))
+tasks.named('preBuild') { dependsOn web }
+
 dependencies {
     implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
     implementation 'androidx.core:core:1.13.1'
-    // kotlin-stdlib versions එකට ගලපනවා (Duplicate class error එක නවත්තන්න)
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }

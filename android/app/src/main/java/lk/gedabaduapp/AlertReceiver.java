@@ -13,16 +13,10 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 
 /** Alarm එක ආවාම server එකේ /api/alerts බලලා notification එකක් පෙන්නනවා. Restart කළාම alarm එක ආයේ දානවා. */
 public class AlertReceiver extends BroadcastReceiver {
     static final String ACTION_CHECK = "lk.gedabaduapp.CHECK_ALERTS";
-    static final String ACTION_UPDATE = "lk.gedabaduapp.CHECK_UPDATE";
     static final String CHANNEL = "geda_alerts";
 
     @Override
@@ -48,32 +42,18 @@ public class AlertReceiver extends BroadcastReceiver {
             } catch (Exception ignored) { }
             return;
         }
-        if (ACTION_UPDATE.equals(a)) {
-            final PendingResult pu = goAsync();
-            new Thread(() -> { try { UpdateChecker.notifyIfNew(ctx.getApplicationContext()); } finally { pu.finish(); } }).start();
-            return;
-        }
         if (!ACTION_CHECK.equals(a)) return;
         final PendingResult pr = goAsync();
         new Thread(() -> {
             try { check(ctx.getApplicationContext()); } catch (Exception ignored) { }
-            try { UpdateChecker.notifyIfNew(ctx.getApplicationContext()); } catch (Exception ignored) { }
             finally { pr.finish(); }
         }).start();
     }
 
     static void check(Context ctx) throws Exception {
         SharedPreferences p = ctx.getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE);
-        HttpURLConnection c = (HttpURLConnection) new URL(MainActivity.SERVER + "api/alerts").openConnection();
-        c.setConnectTimeout(10000); c.setReadTimeout(10000);
-        String key = p.getString("key", "");
-        if (!key.isEmpty()) c.setRequestProperty("X-Household-Key", key);
-        if (c.getResponseCode() != 200) return;
-        InputStream in = c.getInputStream();
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[4096]; int n;
-        while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-        JSONObject j = new JSONObject(out.toString(StandardCharsets.UTF_8.name()));
+        String body0 = Net.get(ctx, "api/alerts"); if (body0 == null) return;
+        JSONObject j = new JSONObject(body0);
         JSONArray arr = j.optJSONArray("alerts");
         if (arr == null || arr.length() == 0) return;
         StringBuilder body = new StringBuilder();
@@ -87,19 +67,6 @@ public class AlertReceiver extends BroadcastReceiver {
         show(ctx, 1, arr.getJSONObject(0).optString("text"), text);
     }
 
-    /** 🆕 Update notification — tap කළාම app එක ඇරිලා update dialog එක වහාම */
-    static void showUpdate(Context ctx, String title, String text) {
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null || !nm.areNotificationsEnabled()) return;
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CHANNEL, "ගෙදර බඩු මතක් කිරීම්", NotificationManager.IMPORTANCE_DEFAULT));
-        Intent i = new Intent(ctx, MainActivity.class).putExtra("checkUpdate", true).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent open = PendingIntent.getActivity(ctx, 77, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
-        b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
-            .setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).setColor(0xFF0E7A4B);
-        nm.notify(3, b.build());
-    }
-
     static void show(Context ctx, int nid, String title, String text) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || !nm.areNotificationsEnabled()) return;
@@ -108,7 +75,7 @@ public class AlertReceiver extends BroadcastReceiver {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(nid == 1 ? "🏠 ගෙදර බඩු" : title).setContentText(nid == 1 ? title : text)
             .setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true)
-            .setColor(0xFF0E7A4B);
+            .setColor(0xFF0E7A4B).setVisibility(Notification.VISIBILITY_PRIVATE);   // lock screen එකේ බෙහෙත් / වියදම් විස්තර පේන්නේ නැහැ
         nm.notify(nid, b.build());
     }
 }

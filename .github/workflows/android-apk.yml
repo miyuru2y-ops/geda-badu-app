@@ -1,79 +1,17 @@
-# GitHub එකේම APK එක build කරනවා. Actions → "Build APK" → Run workflow, නැත්නම් android/ හෝ public/ වෙනස් කරලා push කළාම.
-# APK එක: Actions run එකේ "Artifacts" → geda-badu-apk
-#
-# පරණ app එකට උඩින් update වෙන්න නම් ඒකම sign කරපු keystore එක secrets වලට දාන්න:
-#   GEDA_KEYSTORE_BASE64  (base64 කරපු .jks/.keystore file එක)
-#   GEDA_KEYSTORE_PASSWORD, GEDA_KEY_ALIAS, GEDA_KEY_PASSWORD
-# Secrets නැත්නම් debug key එකකින් sign වෙනවා (පරණ app එක uninstall කරලා install කරන්න වෙනවා).
-name: Build APK
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['android/**', '.github/workflows/android-apk.yml']
-permissions:
-  contents: write   # Release එකට APK එක දාන්න
+# Public RC — අතින් දුවද්දී විතරයි, build එක සහ test විතරයි. Release / publish කරන්නේ නැහැ, secrets පාවිච්චි කරන්නේ නැහැ.
+name: Public RC checks
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --test test/*.test.js
+      - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
-      - name: Android SDK packages
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" > /dev/null
-      - name: Bundle the web app into the APK (offline copy)
-        run: |
-          mkdir -p android/app/src/main/assets
-          cp public/index.html public/core.js public/catalog.js public/icon.png public/manifest.json android/app/src/main/assets/
-      - name: Keystore
-        env: { KS: '${{ secrets.GEDA_KEYSTORE_BASE64 }}' }
-        run: |
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/geda.keystore"
-            echo "GEDA_KEYSTORE=$RUNNER_TEMP/geda.keystore" >> "$GITHUB_ENV"
-          else
-            echo "::warning::No GEDA_KEYSTORE_BASE64 secret — signing with a debug key"
-          fi
-      - name: Build
-        working-directory: android
-        env:
-          GEDA_KEYSTORE_PASSWORD: ${{ secrets.GEDA_KEYSTORE_PASSWORD }}
-          GEDA_KEY_ALIAS: ${{ secrets.GEDA_KEY_ALIAS }}
-          GEDA_KEY_PASSWORD: ${{ secrets.GEDA_KEY_PASSWORD }}
-        run: |
-          set -o pipefail
-          gradle --no-daemon assembleDirectRelease bundlePlayRelease 2>&1 | tee "$RUNNER_TEMP/build.log"
-      - name: Show build errors
-        if: failure()
-        run: |
-          # errors → annotations (API එකෙන් කියවන්න පුළුවන්)
-          grep -E "error:|What went wrong|Duplicate class|> .*failed|Could not|e: |AAPT" -A3 "$RUNNER_TEMP/build.log" | head -40 | while IFS= read -r l; do echo "::error::$l"; done
-      - name: Rename
-        run: |
-          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk "Geda-Badu-App-$(date +%Y%m%d).apk"
-          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab geda-badu-play.aab
-      - uses: actions/upload-artifact@v4
-        with:
-          name: geda-badu-apk
-          path: |
-            Geda-Badu-App-*.apk
-            geda-badu-play.aab
-      # ෆෝන්වල app එක මේ Release එක බලලා "Update" කියලා අහනවා (signed build එකක් නම් විතරයි)
-      - name: Publish release for in-app update
-        if: env.GEDA_KEYSTORE != '' && github.ref == 'refs/heads/main'
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          CODE=$(grep -oP 'versionCode \K\d+' android/app/build.gradle)
-          NAME=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
-          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk geda-badu.apk
-          python3 -c "import json,sys; print(json.dumps({'versionCode': int(sys.argv[1]), 'versionName': sys.argv[2], 'notes': open('android/RELEASE-NOTES.txt', encoding='utf8').read().strip()}, ensure_ascii=False))" "$CODE" "$NAME" > version.json
-          cat version.json
-          TAG="apk-v$CODE"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" geda-badu.apk geda-badu-play.aab version.json --clobber
-          else
-            gh release create "$TAG" geda-badu.apk geda-badu-play.aab version.json --title "ගෙදර බඩු $NAME" --notes-file android/RELEASE-NOTES.txt --latest
-          fi
+      - run: cd android && gradle --no-daemon assembleDebug bundleRelease

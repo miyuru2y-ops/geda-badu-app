@@ -331,7 +331,7 @@
           addLog(state, op, clean, clean.qty, 'new');
         } else {
           var qtyBefore = it.qty;
-          ['name', 'cat', 'unit', 'monthly', 'daily', 'low', 'shop', 'place', 'expiry', 'barcode', 'icon', 'doses', 'repeat'].forEach(function (k) {
+          ['name', 'cat', 'unit', 'monthly', 'daily', 'low', 'shop', 'place', 'expiry', 'barcode', 'icon', 'doses', 'repeat', 'onlyOut'].forEach(function (k) {
             if (op.item[k] !== undefined) it[k] = clean[k];
           });
           if (it.repeat && !it.lastBuy) it.lastBuy = op.date;   // පුරුද්ද අද ඉඳන් ගණන් කරනවා

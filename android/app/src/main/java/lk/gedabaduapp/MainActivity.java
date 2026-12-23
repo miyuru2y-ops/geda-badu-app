@@ -21,8 +21,8 @@ import java.util.Locale;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -36,16 +36,14 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
-/**
- * ගෙදර බඩු v2.1 — app එක server එකෙන්ම load කරනවා (app එක අලුත් කරන්න APK එක ආයේ install කරන්න ඕන නැහැ).
- * නෙට් නැති වෙලාවට: service worker cache එකෙන්, ඒකත් නැත්නම් APK එක ඇතුළේ තියෙන copy එකෙන්.
- * Native: barcode scanner (Google code scanner — camera permission ඕන නැහැ) සහ දවසට notifications.
- */
+/** ගෙදර බඩු (public) — වෙබ් app එක APK එක ඇතුළෙන්, දත්ත විතරක් HTTPS API එකෙන්. */
 public class MainActivity extends Activity {
-    static final String SERVER = "https://yfhbfdy513gg47ewhnjetul4.sportantics.com/";
-    static final String LOCAL = "file:///android_asset/index.html";
+    static final String SERVER = Net.ORIGIN;
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     static final int REQ_FILE = 11, REQ_VOICE = 12, REQ_CAMERA = 13;
@@ -73,7 +71,7 @@ public class MainActivity extends Activity {
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false);          // android_asset තවමත් වැඩ කරනවා
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
@@ -85,14 +83,23 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
-                if (url.startsWith(SERVER) || url.startsWith("file:///android_asset/")) return false;
+                if (url.startsWith(SERVER)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
                 return true;
             }
 
+            // UI files හැම වෙලාවෙම APK එක ඇතුළෙන් (offline වුණත් එකම origin → එකම දත්ත). /api/ විතරයි නෙට් එකට යන්නේ.
             @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame() && request.getUrl().toString().startsWith(SERVER)) view.loadUrl(LOCAL);
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (!u.toString().startsWith(SERVER)) return null;
+                String path = u.getPath() == null ? "/" : u.getPath();
+                if (path.startsWith("/api/")) return null;
+                String f = path.equals("/") ? "index.html" : path.substring(1);
+                String mime = f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".json") ? "application/json" : f.endsWith(".png") ? "image/png" : "application/octet-stream";
+                Map<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-store"); h.put("X-Content-Type-Options", "nosniff");
+                try { return new WebResourceResponse(mime, "UTF-8", 200, "OK", h, getAssets().open(f)); }
+                catch (Exception e) { return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0])); }
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -118,14 +125,6 @@ public class MainActivity extends Activity {
         }
         AlertScheduler.schedule(this);
         DoseScheduler.scheduleAll(this);
-        UpdateChecker.check(this, getIntent() != null && getIntent().getBooleanExtra("checkUpdate", false));
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        if (intent != null && intent.getBooleanExtra("checkUpdate", false)) UpdateChecker.check(this, true);
     }
 
     /** Camera app එක අරිනවා — photo එක app එකේ cache එකේ (gallery එකට යන්නේ නැහැ) */
@@ -190,7 +189,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void speak(String text) { runOnUiThread(() -> say(text)); }
 
-        @JavascriptInterface public void checkUpdate() { runOnUiThread(() -> UpdateChecker.check(MainActivity.this, true)); }
+        /** build එකේදී server එකක් දුන්නද */
+        @JavascriptInterface public boolean configured() { return Net.CONFIGURED; }
+
+        /** ගෙදරින් අයින් වුණාම: token, alarm, widget, photo ඔක්කොම */
+        @JavascriptInterface public void clearAll() {
+            getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+            DoseScheduler.scheduleAll(MainActivity.this);
+            GedaWidget.refresh(MainActivity.this);
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE); if (nm != null) nm.cancelAll();
+            File[] old = new File(getCacheDir(), "photos").listFiles(); if (old != null) for (File f : old) f.delete();
+        }
     }
 
     private void startScan() {
@@ -233,7 +242,7 @@ public class MainActivity extends Activity {
         catch (Exception e) { Toast.makeText(this, "මේ ෆෝන් එකේ voice typing නැහැ — Google app එක install කරන්න", Toast.LENGTH_LONG).show(); }
     }
 
-    @Override protected void onResume() { super.onResume(); if (webView != null) webView.onResume(); UpdateChecker.check(this); }
+    @Override protected void onResume() { super.onResume(); if (webView != null) webView.onResume(); }
     @Override protected void onPause() { if (webView != null) webView.onPause(); super.onPause(); }
 
     @Override

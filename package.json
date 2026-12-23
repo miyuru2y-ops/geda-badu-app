@@ -1,1 +1,14 @@
-{"description":"Sinhala household monthly groceries app - 3 phones share one list","engines":{"node":">=18"},"main":"server.js","name":"geda-badu-app","scripts":{"start":"node server.js"},"version":"1.0.0"}
+{
+ "name": "geda-badu-public",
+ "version": "4.0.0-rc.1",
+ "private": true,
+ "description": "ගෙදර බඩු — public multi-household release candidate",
+ "main": "server.js",
+ "engines": {
+  "node": ">=20"
+ },
+ "scripts": {
+  "start": "node server.js",
+  "test": "node --test test/*.test.js"
+ }
+}

@@ -12,11 +12,6 @@ import android.widget.RemoteViews;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 
 /** Home screen widget — අඩු බඩු, සාප්පු ලිස්ට් ගණන, වැදගත්ම මතක් කිරීම. Tap කළාම app එක ඇරෙනවා. */
 public class GedaWidget extends AppWidgetProvider {
@@ -32,15 +27,8 @@ public class GedaWidget extends AppWidgetProvider {
     }
 
     static JSONObject fetch(Context ctx) throws Exception {
+        String body = Net.get(ctx, "api/widget"); if (body == null) return null;
         SharedPreferences p = ctx.getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE);
-        HttpURLConnection c = (HttpURLConnection) new URL(MainActivity.SERVER + "api/widget").openConnection();
-        c.setConnectTimeout(10000); c.setReadTimeout(10000);
-        String key = p.getString("key", "");
-        if (!key.isEmpty()) c.setRequestProperty("X-Household-Key", key);
-        if (c.getResponseCode() != 200) return null;
-        InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[4096]; int n; while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-        String body = out.toString(StandardCharsets.UTF_8.name());
         p.edit().putString("widget", body).apply();   // offline වෙලාවට අන්තිම එක
         return new JSONObject(body);
     }
@@ -54,8 +42,8 @@ public class GedaWidget extends AppWidgetProvider {
         JSONArray low = j.optJSONArray("low"), al = j.optJSONArray("alerts");
         StringBuilder lows = new StringBuilder();
         if (low != null) for (int i = 0; i < low.length() && i < 4; i++) { if (i > 0) lows.append(", "); lows.append(low.optString(i)); }
-        v.setTextViewText(R.id.w_low, lowCount == 0 ? "👍 අඩු බඩු නැහැ" : "⚠️ අඩු " + lowCount + ": " + lows);
-        v.setTextViewText(R.id.w_shop, "🛒 සාප්පු ලිස්ට් එකේ " + shop);
+        v.setTextViewText(R.id.w_low, !j.has("lowCount") ? "App එක ඇරලා ගෙදරට එකතු වෙන්න" : lowCount == 0 ? "👍 අඩු බඩු නැහැ" : "⚠️ අඩු " + lowCount + ": " + lows);
+        v.setTextViewText(R.id.w_shop, j.has("shop") ? "🛒 සාප්පු ලිස්ට් එකේ " + shop : "");
         v.setTextViewText(R.id.w_alert, al != null && al.length() > 0 ? al.optString(0) : "");
         PendingIntent open = PendingIntent.getActivity(ctx, 50, new Intent(ctx, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         v.setOnClickPendingIntent(R.id.w_root, open);

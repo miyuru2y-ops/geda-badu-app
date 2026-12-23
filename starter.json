@@ -1,0 +1,269 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "rice",
+   "name": "හාල්",
+   "cat": "ධාන්‍ය වර්ග",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "dal",
+   "name": "පරිප්පු",
+   "cat": "ධාන්‍ය වර්ග",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "wheat-flour",
+   "name": "පාන් පිටි",
+   "cat": "ධාන්‍ය වර්ග",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "sugar",
+   "name": "සීනි",
+   "cat": "කුස්සියේ බඩු",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "salt",
+   "name": "ලුණු",
+   "cat": "කුළුබඩු",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "tea",
+   "name": "තේ කොළ",
+   "cat": "බීම වර්ග",
+   "unit": "g",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "milk-powder",
+   "name": "කිරි පිටි",
+   "cat": "කිරි නිෂ්පාදන",
+   "unit": "g",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "eggs",
+   "name": "බිත්තර",
+   "cat": "මස් මාලු බිත්තර",
+   "unit": "",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "potato",
+   "name": "අල",
+   "cat": "කුළුබඩු",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "big-onion",
+   "name": "ලොකු ළූණු",
+   "cat": "කුළුබඩු",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "red-onion",
+   "name": "රතු ළූණු",
+   "cat": "කුළුබඩු",
+   "unit": "kg",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "garlic",
+   "name": "සුදු ළූණු",
+   "cat": "කුළුබඩු",
+   "unit": "g",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "chili-powder",
+   "name": "මිරිස් කුඩු",
+   "cat": "කුළුබඩු",
+   "unit": "g",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "curry-powder",
+   "name": "තුනපහ කුඩු",
+   "cat": "කුළුබඩු",
+   "unit": "g",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "turmeric",
+   "name": "කහ කුඩු",
+   "cat": "කුළුබඩු",
+   "unit": "g",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "pepper",
+   "name": "ගම්මිරිස් කුඩු",
+   "cat": "කුළුබඩු",
+   "unit": "g",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "coco-eat",
+   "name": "පොල් තෙල් - කෑමට",
+   "cat": "කුස්සියේ බඩු",
+   "unit": "L",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "canned-fish",
+   "name": "ටින් මාළු",
+   "cat": "මස් මාලු බිත්තර",
+   "unit": "ටින්",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "noodles",
+   "name": "නූඩ්ල්ස්",
+   "cat": "ධාන්‍ය වර්ග",
+   "unit": "පැකට්",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "biscuits",
+   "name": "බිස්කට්",
+   "cat": "බිස්කට් සහ කෑම",
+   "unit": "පැකට්",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "adult-soap",
+   "name": "නාන සබන්",
+   "cat": "පුද්ගලික සනීපාරක්ෂක",
+   "unit": "",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "vim-liquid",
+   "name": "පිඟන් සෝදන දියර (Vim)",
+   "cat": "පිරිසිදු කරන ද්‍රව්‍ය",
+   "unit": "බෝතල්",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "toilet",
+   "name": "ටොයිලට් ක්ලීනර්",
+   "cat": "පිරිසිදු කරන ද්‍රව්‍ය",
+   "unit": "බෝතල්",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  },
+  {
+   "id": "shampoo",
+   "name": "Shampoo",
+   "cat": "පුද්ගලික සනීපාරක්ෂක",
+   "unit": "බෝතල්",
+   "icon": "",
+   "qty": 0,
+   "monthly": 0,
+   "low": 0,
+   "onlyOut": false
+  }
+ ]
+}
