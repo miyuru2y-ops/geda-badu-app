@@ -217,13 +217,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean hideHome(String session) { return wipe(session, true); }
 
         private boolean wipe(String session, boolean keepQueue) {
-            android.content.SharedPreferences p = getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE);
-            android.content.SharedPreferences.Editor e = p.edit().clear().putString("session", session); // මැකීම සහ සලකුණ එකම ලිවීමකින්
-            if (keepQueue) for (Map.Entry<String, ?> x : p.getAll().entrySet()) if (x.getKey().startsWith("queue:")) e.putString(x.getKey(), (String) x.getValue());
-            boolean ok = e.commit();
-            DoseScheduler.scheduleAll(MainActivity.this);
-            GedaWidget.refresh(MainActivity.this);
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE); if (nm != null) nm.cancelAll();
+            boolean ok = Net.wipe(MainActivity.this, session, keepQueue);
             File[] old = new File(getCacheDir(), "photos").listFiles(); if (old != null) for (File f : old) f.delete();
             return ok;
         }

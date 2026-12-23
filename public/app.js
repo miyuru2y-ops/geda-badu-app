@@ -2,7 +2,7 @@
 (function(){
 const C = window.GedaCore;
 const CATALOG = window.GEDA_CATALOG || [];
-const APP_VERSION = '4.0 RC2';
+const APP_VERSION = '4.0 RC3';
 const NATIVE = window.GedaNative || null; // අලුත් APK (v2.1+) එකේ විතරයි
 const CAT_ORDER = ['සියල්ල'].concat(C.CATS);
 const CAT_EMOJI = {'සියල්ල': '🏠', 'එළවළු': '🥦', 'කොළ වර්ග': '🥬', 'පළතුරු': '🍎', 'ධාන්‍ය වර්ග': '🌾', 'කුළුබඩු': '🌶️', 'මස් මාලු බිත්තර': '🥚', 'කිරි නිෂ්පාදන': '🥛', 'කුස්සියේ බඩු': '🥫', 'බීම වර්ග': '🥤', 'බිස්කට් සහ කෑම': '🍪', 'පිරිසිදු කරන ද්‍රව්‍ය': '🧹', 'පුද්ගලික සනීපාරක්ෂක': '🧴', 'ළදරු': '🍼', 'බෙහෙත්': '💊', 'වෙනත්': '📦'};
@@ -40,8 +40,9 @@ let ses = LS.get('gb4_session', null);
   const keep = k ? 'gb4:' + k.hid + ':' : null;
   try { Object.keys(localStorage).forEach(x => { if (x.startsWith('gb4:') && !(keep && x.startsWith(keep))) LS.del(x); }); } catch (e) {}
   if (!k) { ses = null; LS.del('gb4_session'); LS.del('gb4_rec'); }
-  else if (!ses || ses.did !== k.did || !ses.leaving !== !k.leaving) { ses = k; LS.set('gb4_session', ses); }
+  else if (!ses || ses.did !== k.did || ses.leaving !== k.leaving) { ses = k; LS.set('gb4_session', ses); }
 })();
+// ses.leaving — දත්ත හංගලා තියෙන හේතුව: 1 = ගෙදරින් අයින් වෙමින්, 'delete' = ගෙදර මකන්න කිව්වා, තහවුරු නැහැ, 'gone' = server එක මේ ෆෝන් එක පිළිගන්නේ නැහැ
 function keepSession(){ try { if (NATIVE && NATIVE.keepSession) NATIVE.keepSession(ses ? JSON.stringify(ses) : ''); } catch (e) {} }
 if (ses && (!ses.token || !/^h[0-9a-f]{32}$/.test(ses.hid || ''))) ses = null;
 const kBase = () => 'gb4:' + ses.hid + ':base', kQueue = () => 'gb4:' + ses.hid + ':queue';
@@ -92,7 +93,7 @@ async function api(path, opts){
   try {
     const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
     if (ep !== epoch) throw Object.assign(new Error('switched'), { stale: true });
-    if (r.status === 401 && !opts.anon && !opts.leaving) { revoked = true; showRevoked(); throw Object.assign(new Error('auth'), { auth: true }); }
+    if (r.status === 401 && !opts.anon && !opts.leaving && await isAuth(r)) { revoked = true; showRevoked(); throw Object.assign(new Error('auth'), { auth: true }); }
     return r;
   } finally { clearTimeout(t); }
 }
@@ -1352,6 +1353,7 @@ function pickCode(t){ // WhatsApp පණිවිඩේම paste කළත් �
 const ob = $('ob');
 let obNonce = '', obCode = '';
 function obShow(html){ ob.innerHTML = '<div class="card">' + html + '<p class="low" id="obErr" role="alert"></p></div>'; ob.style.display = 'block'; ob.scrollTop = 0; }
+function obShowNote(t){ const p = document.createElement('p'); p.className = 'low'; p.id = 'obNote'; p.setAttribute('role', 'status'); p.textContent = t; ob.firstChild.prepend(p); }
 function obHide(){ ob.style.display = 'none'; ob.innerHTML = ''; }
 const obErr = t => { const e = $('obErr'); if (e) e.textContent = t; };
 async function obBusy(btn, fn){ if (btn.disabled) return; btn.disabled = true; const t = btn.textContent; btn.textContent = '⏳ පොඩ්ඩක් ඉන්න…'; obErr(''); try { await fn(); } catch (e) { obErr(errTxt(e)); } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = t; } } }
@@ -1400,7 +1402,8 @@ ob.addEventListener('click', e => {
   if (a === 'create') return obCreate(); if (a === 'join') return obJoin(''); if (a === 'recover') return obRecover(); if (a === 'back') return obWelcome();
   if (a === 'copyRec') { copyText($('recCode').textContent).then(ok => { b.textContent = ok ? '✅ කොපි කළා' : 'කොපි කරන්න බැරි වුණා — ලියාගන්න'; }); return; }
   if (a === 'recDone') { if (!$('obSaved').checked) return obErr('මුලින් කෝඩ් එක ලියාගෙන කොටුව tick කරන්න'); obHide(); const f = recDone; recDone = null; LS.del('gb4_rec'); if (f) f(); return; }
-  if (a === 'retry') { revoked = false; obHide(); sync().then(() => { if (!revoked) { pushNative(); render(); } }); return; }
+  if (a === 'retry') return void obBusy(b, () => { leaveGone = false; return finishLeave(); });
+  if (a === 'delAgain') return void askDelete(true);
   if (a === 'wipe') { if (!confirm('මේ ෆෝන් එකේ තියෙන ලිස්ට් එකේ පිටපත' + (queue.length ? ' සහ නොයැවූ වෙනස්කම් ' + queue.length : '') + ' මකන්නද?')) return; endSession(); return; }
   if (a === 'leaveRetry') return void obBusy(b, finishLeave);
   if (a === 'stay') { if (leaveBusy) return obErr('⏳ පොඩ්ඩක් ඉඳලා ආයේ ඔබන්න'); leaveBusy = true; obBusy(b, stayHome).then(() => { leaveBusy = false; }); return; }
@@ -1448,11 +1451,56 @@ let leaveBusy = false, leaveGone = false;
 function hideHome(){
   let kept = false; try { if (NATIVE && NATIVE.hideHome) kept = NATIVE.hideHome(JSON.stringify(ses)); else { keepSession(); pushNative(); if (NATIVE && NATIVE.setDoses) NATIVE.setDoses('[]'); } } catch (e) {}
   if (!LS.set('gb4_session', ses) && !kept) return false;
-  LS.del(kBase()); LS.del('gb4_rec'); epoch++; base = null; S = null; myName = ''; lastDosesJson = ''; leaveGone = false;
+  LS.del(kBase()); LS.del('gb4_rec'); epoch++; homeInfo = null; base = null; S = null; myName = ''; lastDosesJson = ''; leaveGone = false;
   clearViews(); render();
+  if (ses.leaving === 'delete') showUnsure(); else if (ses.leaving === 'gone') showGone(); else
   obShow(`<h2>🚪 ගෙදරින් අයින් වෙමින්…</h2><p>ලිස්ට් එක මේ ෆෝන් එකේ දැන් පේන්නේ නැහැ. නෙට් තියෙන වෙලාවක app එක ඇරලා තිබ්බම මේක තනියම ඉවර වෙනවා.</p>${queue.length ? `<p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් මුලින් ගෙදරට යවනවා.</p>` : ''}
     <button class="btn primary" data-ob="leaveRetry">🔄 දැන් ආයේ උත්සාහ කරන්න</button><button class="btn" data-ob="stay">↩️ අයින් වෙන්නේ නැහැ (නෙට් ඕන)</button>`);
   return true;
+}
+// 401 එකක් වුණත් අපේ server එකෙන්ම ආපු එකක් නම් විතරයි විශ්වාස කරන්නේ (Wi-Fi login පිටුවක් / proxy එකක් නෙවෙයි)
+async function isAuth(r){ if (r.status !== 401) return false; const j = await r.clone().json().catch(() => null); if (j && j.error === 'auth') return true; throw new Error('401?'); }
+
+// ---------- ගෙදර සම්පූර්ණයෙන්ම මැකීම ----------
+// මැකීමේ ඉල්ලීම යන්නේ user නම ගහලා තහවුරු කළ වෙලාවට, එක පාරයි. උත්තරය නැති වුණොත් / app එක මැරුණොත් කවදාවත් තනියම ආයේ මකන්නේ නැහැ:
+// දත්ත හංගගෙන, කියවන ඉල්ලීමකින් (/api/state) විතරක් තත්ත්වය බලනවා.
+function showUnsure(exists){
+  obShow(exists ? `<h2>🏠 ගෙදර තාම මැකිලා නැහැ</h2><p>Server එකේ ගෙදර සහ දත්ත තියෙනවා. මොකද කරන්නේ?</p><button class="btn primary" data-ob="stay">↩️ ගෙදරට ආපහු යන්න</button><button class="btn danger" data-ob="delAgain">🗑️ ආයේ මකන්න (නම ආයේ ගහන්න ඕන)</button>`
+    : `<h2>⏳ ගෙදර මැකුණද කියලා තහවුරු නැහැ</h2><p>Server එකෙන් උත්තරයක් ලැබුණේ නැහැ. ලිස්ට් එක මේ ෆෝන් එකේ දැන් පේන්නේ නැහැ. නෙට් ආවම තත්ත්වය බලනවා — තනියම ආයේ මකන්නේ නැහැ.</p><button class="btn primary" data-ob="retry">🔄 දැන් බලන්න</button>`);
+}
+async function askDelete(again){
+  const n = prompt('⚠️ බඩු, වියදම්, බෙහෙත්, backup ඔක්කොම හැමෝටම සදහටම මැකෙනවා. ආපහු ගන්න බැහැ.\n\nමකන්න නම් ගෙදර නම ගහන්න' + (again ? '' : ': ' + ses.home));
+  if (n == null) return;
+  if (n.trim() !== ses.home) { obErr(errTxt({ code: 'confirm' })); return toast(errTxt({ code: 'confirm' })); } // වැරදි නමකට ඉල්ලීමක්වත් යන්නේ නැහැ; server එකත් ආයේ බලනවා
+  if (leaveBusy) return; leaveBusy = true; const did = ses.did;
+  try {
+    ses.leaving = 'delete'; if (!hideHome()) { delete ses.leaving; return toast('⚠️ ෆෝන් එකේ ඉඩ මදි — ඉඩ හදලා ආයේ උත්සාහ කරන්න'); }
+    let code = '';
+    try {
+      const r = await api('/api/household/delete', { method: 'POST', body: { confirm: n }, leaving: true });
+      if (r.ok && (await r.json()).ok === true) return endHidden('deleted');
+      if ([400, 403, 409, 429].includes(r.status)) code = (await r.json()).error || ''; // පැහැදිලි "බැහැ" එකක්: මැකිලා නැහැ
+    } catch (e) { if (e.stale) return; }
+    if (code && ses && ses.did === did) { try { return await stayHome(code); } catch (e) { /* තහවුරු නැහැ */ } }
+    guard = false; tab = 'list'; location.reload(); // තහවුරු නැහැ: හැංගිච්ච තිරවල ඉතුරුත් යනවා, boot() එකෙන් තත්ත්වය බලනවා
+  } finally { leaveBusy = false; }
+}
+function endHidden(note){ endSession(); LS.set('gb4_note', note); guard = false; tab = 'list'; location.reload(); }
+function resolvedGone(){
+  if (ses.leaving === 'delete') return endHidden('unsure'); // මැකිලා, නැත්නම් මේ ෆෝන් එක අයින් කරලා: server එක වෙනස කියන්නේ නැහැ, ඒ නිසා අපිත් එහෙම කියනවා
+  revoked = true; leaveGone = true; showGone(); renderHeader();
+}
+// කියවනවා විතරයි — මේකෙන් server එකේ කිසිම දෙයක් වෙනස් වෙන්නේ නැහැ
+async function resolveHidden(){
+  if (leaveBusy || leaveGone) return; leaveBusy = true; lastTry = Date.now(); obErr('');
+  try {
+    if (ses.leaving === 'gone') return await stayHome();
+    const r = await api('/api/state?v=0', { leaving: true });
+    if (await isAuth(r)) return resolvedGone();
+    if (!r.ok) throw new Error('state ' + r.status);
+    online = true; leaveGone = true; showUnsure(true); // තියෙනවා: දත්ත පෙන්නන්නේ නැහැ, user තෝරනවා
+  } catch (e) { online = false; if (!e.stale) obErr('⚠️ තාම server එකෙන් අහන්න බැරි වුණා — නෙට් ආවම ආයේ බලනවා'); }
+  finally { leaveBusy = false; }
 }
 function leaveDone(){
   if (!queue.length) { endSession(); toast('🚪 ගෙදරින් අයින් වුණා'); return; }
@@ -1460,17 +1508,18 @@ function leaveDone(){
   obShow(`<h2>🚪 මේ ෆෝන් එක දැනටමත් අයින් කරලා</h2><p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් ගෙදරට යවන්න බැරි වුණා.</p><button class="btn danger" data-ob="leaveWipe">🗑️ ඒවා මකලා ඉවර කරන්න</button>`);
 }
 async function finishLeave(){
+  if (ses && ses.leaving && ses.leaving !== 1) return resolveHidden();
   if (leaveBusy || leaveGone || !ses || !ses.leaving) return; leaveBusy = true; lastTry = Date.now(); obErr('');
   try {
     while (queue.length) {
       const r = await api('/api/ops', { method: 'POST', body: { ops: queue.slice(0, 200) }, leaving: true });
-      if (r.status === 401) return leaveDone();
+      if (await isAuth(r)) return leaveDone();
       if (!r.ok) throw new Error('ops ' + r.status);
       const done = new Set((await r.json()).results.map(x => x.uid)), n = queue.length;
       queue = queue.filter(op => !done.has(op.uid)); saveQueue(); if (queue.length === n) throw new Error('ops');
     }
     const r = await api('/api/leave', { method: 'POST', body: {}, leaving: true });
-    if (r.ok || r.status === 401) return leaveDone(); // 401 = කලින් උත්සාහය server එකේ ඉවරයි, උත්තරය විතරයි නැති වුණේ
+    if (r.ok || await isAuth(r)) return leaveDone(); // 401 = කලින් උත්සාහය server එකේ ඉවරයි, උත්තරය විතරයි නැති වුණේ
     if (r.status === 400 || r.status === 409) return await stayHome((await r.json().catch(() => ({}))).error || 'http' + r.status);
     throw new Error('leave ' + r.status);
   } catch (e) { online = false; if (!e.stale) obErr('⚠️ තාම server එකට කියන්න බැරි වුණා — තනියම ආයේ උත්සාහ කරනවා'); }
@@ -1479,18 +1528,19 @@ async function finishLeave(){
 // ආපහු පෙන්නන්නේ server එක "තාම සාමාජිකයෙක්" කිව්වොත් විතරයි — offline කාටවත් මේකෙන් දත්ත ආපහු ගන්න බැහැ
 async function stayHome(code){
   const r = await api('/api/state?v=0', { leaving: true });
-  if (r.status === 401) return leaveDone();
+  if (await isAuth(r)) return ses.leaving === 1 ? leaveDone() : resolvedGone();
   if (!r.ok) throw new Error('state ' + r.status);
   const v = await r.json();
-  delete ses.leaving; keepSession(); LS.set('gb4_session', ses); myName = ses.name; online = true; lastOk = Date.now();
+  delete ses.leaving; keepSession(); LS.set('gb4_session', ses); myName = ses.name; revoked = false; online = true; lastOk = Date.now();
   setBase(v); pushNative(); obHide(); rebuild(); render(); flushSoon(); toast(code ? errTxt({ code }) : '🏠 ගෙදරම ඉන්නවා');
   try { if (NATIVE && NATIVE.refreshWidget) NATIVE.refreshWidget(); } catch (e) {}
 }
-function showRevoked(){
-  closeSheets();
-  try { if (NATIVE && NATIVE.clearAll) NATIVE.clearAll(); } catch (e) {} lastDosesJson = '';
-  keepSession(); saveQueue(); // තාම "අයින් වුණා" නෙවෙයි: නොයැවූ වෙනස්කම් මකන්නේ user කිව්වොත් විතරයි
-  obShow(`<h2>🔐 මේ ෆෝන් එකට දැන් අවසර නැහැ</h2><p>“${esc(ses ? ses.home : '')}” ගෙදරින් මේ ෆෝන් එක අයින් කරලා, නැත්නම් ගෙදර මකලා.</p>${queue.length ? `<p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් මේ ෆෝන් එකේ තියෙනවා.</p>` : ''}
+function showRevoked(){ // තාම "අයින් වුණා" නෙවෙයි: නොයැවූ වෙනස්කම් මකන්නේ user කිව්වොත් විතරයි. ලිස්ට් එක නම් දැන්ම හංගනවා, offline ආයේ ඇරියත්
+  ses.leaving = 'gone'; hideHome(); revoked = true; leaveGone = true; renderHeader();
+  guard = false; tab = 'list'; location.reload(); // හැංගිච්ච තිරවල ඉතුරුත් යනවා
+}
+function showGone(){
+  obShow(`<h2>🔐 මේ ෆෝන් එකට දැන් අවසර නැහැ</h2><p>ගෙදරින් මේ ෆෝන් එක අයින් කරලා, නැත්නම් ගෙදර මකලා.</p>${queue.length ? `<p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් මේ ෆෝන් එකේ තියෙනවා.</p>` : ''}
     <button class="btn primary" data-ob="retry">🔄 ආයේ බලන්න</button><button class="btn danger" data-ob="wipe">🗑️ මේ ෆෝන් එකේ පිටපත මකලා අලුතෙන් පටන් ගන්න</button>`);
 }
 
@@ -1530,8 +1580,7 @@ $('homeBody').addEventListener('click', async e => {
       guard = false; tab = 'list'; // නැත්නම් syncGuard() එකේ history.back() එක reload එක අවලංගු කරනවා
       location.reload(); // හැංගිච්ච කොටස් වල / memory එකේ ඉතිරි දත්තත් යනවා. /api/leave යවන්නේ boot() එකෙන්, ඊට පස්සේ
     } else if (a === 'destroy') {
-      const n = prompt('⚠️ බඩු, වියදම්, බෙහෙත්, backup ඔක්කොම හැමෝටම සදහටම මැකෙනවා. ආපහු ගන්න බැහැ.\n\nමකන්න නම් ගෙදර නම ගහන්න: ' + ses.home);
-      if (n == null) return; await post('/api/household/delete', { confirm: n }); endSession(); toast('🗑️ ගෙදර සහ දත්ත මැකුවා');
+      await askDelete();
     }
   } catch (er) { if (!er.auth) toast(errTxt(er)); } finally { b.disabled = false; }
 });
@@ -1542,11 +1591,14 @@ async function boot(){
   const rec = LS.get('gb4_rec', null);
   if (ses && ses.leaving) { hideHome(); finishLeave(); return; }
   if (ses) {
+    keepSession(); // පරණ version එකකින් update වුණු ෆෝන් එකකටත් native පිටපතක්
     if (rec && rec.hid === ses.hid) showCode(rec.code, null); else if (rec) LS.del('gb4_rec'); // කෝඩ් එක ලියාගන්න කලින් app එක වැහුණා නම්
     if (m) toast('දැනටමත් “' + ses.home + '” ගෙදරේ ඉන්නවා. වෙන ගෙදරකට යන්න මුලින් මේකෙන් අයින් වෙන්න.');
     sync(); checkAI(); return;
   }
   if (m) obJoin(pickCode(m[1])); else obWelcome();
+  const note = LS.get('gb4_note', ''); LS.del('gb4_note');
+  if (note) obShowNote(note === 'deleted' ? '🗑️ ගෙදර සහ දත්ත server එකෙන් මැකුවා.' : 'ℹ️ මේ ෆෝන් එකට ඒ ගෙදරට තව අවසර නැහැ: ගෙදර මැකිලා, නැත්නම් වෙන ප්‍රධානියෙක් මේ ෆෝන් එක අයින් කරලා. සැක නම් ගෙදර අයගෙන් අහන්න.');
   await checkAI(); if (!srvReady) obErr(ERR.not_ready);
 }
 

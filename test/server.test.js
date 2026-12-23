@@ -137,3 +137,9 @@ test('බඩු සීමාව: 1500ට වඩා බැහැ, එක op එ�
   assert.equal((await op(s, h.token, { op: 'adjust', id: 'z0-0', delta: 1 })).j.results[0].ok, true);
 });
 test('තියෙන බඩුවකට “ඉවර උනාම විතරයි” දැම්මාම save වෙනවා (පරණ bug එක)', async () => { const r = await op(s, B.token, { op: 'upsert', item: { id: 'rice', onlyOut: true } }); assert.equal(item(r.j.state, 'rice').onlyOut, true); });
+
+test('ගෙදර මකද්දී server එක නැවතුණා: ගෙදර ආපහු එන්නේ නැහැ, අනිත් ගෙදර හරි, ඉතුරු folder එක ගැන කියනවා, තනියම මකන්නේ නැහැ', async () => {
+  const fs = require('fs'), path = require('path'); const s1 = await H.boot({}), a = await H.mk(s1, 'TEST del A', 'T'), b = await H.mk(s1, 'TEST del B', 'T'); await s1.stop();
+  const root = path.join(s1.dir, 'households'); fs.renameSync(path.join(root, a.householdId), path.join(root, '.del-' + a.householdId));
+  const s2 = await H.boot({ DATA_DIR: s1.dir }); assert.equal((await s2.get('/api/state', a.token)).s, 401); assert.equal((await s2.get('/api/state', b.token)).s, 200); assert.match(s2.log(), /unfinished household deletion folders: 1/); assert.ok(!s2.log().includes(a.householdId)); assert.ok(fs.existsSync(path.join(root, '.del-' + a.householdId))); await s2.stop();
+});

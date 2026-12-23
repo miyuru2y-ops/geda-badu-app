@@ -5,10 +5,10 @@ const A = process.env.ADB || 'adb', PKG = process.env.PKG || 'lk.gedabadu.home.d
 const wait = ms => new Promise(r => setTimeout(r, ms)), sh = (...a) => execFileSync(A, ['shell', ...a], { encoding: 'utf8', timeout: 180000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 module.exports = async () => {
   const s = await H.boot({}), up = new URL(s.url), g = { mode: 'pass', hits: [], s, H, sh, wait, A, PKG }, held = [];
-  // g.leave: 'before' = /api/leave එක server එකට යන්න කලින් හිර කරනවා; 'after' = server එක කරලා ඉවරයි, උත්තරය හිර කරනවා
+  // g.leave: 'before' = /api/leave හෝ /api/household/delete server එකට යන්න කලින් හිර කරනවා; 'after' = server එක කරලා ඉවරයි, උත්තරය හිර කරනවා
   // pass | down (සම්බන්ධතාව කැපෙනවා) | lose (server එක save කරනවා, උත්තරය නැති වෙනවා) — /api/ විතරයි
   const srv = https.createServer({ key: fs.readFileSync(TLS + '/s.key'), cert: fs.readFileSync(TLS + '/s.pem') }, (q, r) => { const b = []; q.on('data', d => b.push(d)); q.on('end', () => { g.hits.push({ m: q.method, u: q.url.split('?')[0], mode: g.mode, hid: String(q.headers['x-household'] || '').slice(0, 8) }); if (g.mode === 'down') return q.socket.destroy();
-    const lv = q.url.startsWith('/api/leave') ? g.leave : ''; if (lv && g.onLeave) g.onLeave(); if (lv === 'before') return; // server එකට යන්නේ නැහැ, උත්තරයකුත් නැහැ
+    const lv = /^\/api\/(leave|household\/delete)$/.test(q.url) ? g.leave : ''; if (lv && g.onLeave) g.onLeave(); if (lv === 'before') return; // server එකට යන්නේ නැහැ, උත්තරයකුත් නැහැ
     const lose = g.mode === 'lose' && q.url.startsWith('/api/ops'); const c = http.request({ host: up.hostname, port: up.port, path: q.url, method: q.method, headers: q.headers }, x => { const o = []; x.on('data', d => o.push(d)); x.on('end', () => { if (lv === 'after') { g.hits.push({ leaveDone: x.statusCode }); return; } if (lose) { g.hits.push({ lost: true }); return q.socket.destroy(); } r.writeHead(x.statusCode, x.headers); r.end(Buffer.concat(o)); }); }); c.on('error', () => q.socket.destroy()); c.end(Buffer.concat(b)); }); });
   await new Promise(r => srv.listen(8443, '127.0.0.1', r));
   // adb එක නිසා මේ process එක තත්පර ගාණක් block වෙද්දී server එක idle keep-alive socket එක වහනවා → node fetch "fetch failed". එක පාරක් ආයේ (server process එක තාම ජීවත් වෙනවා නම් විතරයි)
