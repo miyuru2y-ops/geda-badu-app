@@ -2,7 +2,7 @@
 (function(){
 const C = window.GedaCore;
 const CATALOG = window.GEDA_CATALOG || [];
-const APP_VERSION = '4.0 RC';
+const APP_VERSION = '4.0 RC2';
 const NATIVE = window.GedaNative || null; // අලුත් APK (v2.1+) එකේ විතරයි
 const CAT_ORDER = ['සියල්ල'].concat(C.CATS);
 const CAT_EMOJI = {'සියල්ල': '🏠', 'එළවළු': '🥦', 'කොළ වර්ග': '🥬', 'පළතුරු': '🍎', 'ධාන්‍ය වර්ග': '🌾', 'කුළුබඩු': '🌶️', 'මස් මාලු බිත්තර': '🥚', 'කිරි නිෂ්පාදන': '🥛', 'කුස්සියේ බඩු': '🥫', 'බීම වර්ග': '🥤', 'බිස්කට් සහ කෑම': '🍪', 'පිරිසිදු කරන ද්‍රව්‍ය': '🧹', 'පුද්ගලික සනීපාරක්ෂක': '🧴', 'ළදරු': '🍼', 'බෙහෙත්': '💊', 'වෙනත්': '📦'};
@@ -35,12 +35,19 @@ let ses = LS.get('gb4_session', null);
 if (ses && (!ses.token || !/^h[0-9a-f]{32}$/.test(ses.hid || ''))) ses = null;
 const kBase = () => 'gb4:' + ses.hid + ':base', kQueue = () => 'gb4:' + ses.hid + ':queue';
 let base = ses ? LS.get(kBase(), null) : null;
-let queue = ses ? LS.get(kQueue(), []) : [];
+// localStorage එක disk එකට යන්නේ තත්පර කීපයකට පස්සේ. ඒ අතරේ process එක මැරුණොත් නොයැවූ වෙනස නැති වෙනවා → APK එකේ දෙවෙනි පිටපතක් (uid එකම නිසා server එකේ දෙගුණ වෙන්නේ නැහැ)
+function loadQueue(){
+  const q = LS.get(kQueue(), []);
+  try { if (NATIVE && NATIVE.keptQueue) JSON.parse(NATIVE.keptQueue(ses.hid)).forEach(op => { if (!q.some(x => x.uid === op.uid)) q.push(op); }); } catch (e) {}
+  return q;
+}
+let queue = ses ? loadQueue() : [];
 let S = null;
 let epoch = 0;          // ගෙදර මාරු වුණාම වැඩි වෙනවා — පරණ ගෙදරට යවපු ඉල්ලීමක උත්තරයක් අලුත් එකට වැටෙන්නේ නැහැ
 let revoked = false;    // server එක මේ ෆෝන් එක පිළිගන්නේ නැහැ (අයින් කරලා)
 let myName = ses ? ses.name : '';
-function saveQueue(){ if (ses && !LS.set(kQueue(), queue)) toast('⚠️ ෆෝන් එකේ ඉඩ මදි — නෙට් එක දාලා sync කරන්න, නැත්නම් මේ වෙනස්කම් නැති වෙන්න පුළුවන්'); }
+function saveQueue(){ try { if (ses && NATIVE && NATIVE.keepQueue) NATIVE.keepQueue(ses.hid, JSON.stringify(queue)); } catch (e) {}
+  if (ses && !LS.set(kQueue(), queue)) toast('⚠️ ෆෝන් එකේ ඉඩ මදි — නෙට් එක දාලා sync කරන්න, නැත්නම් මේ වෙනස්කම් නැති වෙන්න පුළුවන්'); }
 let density = LS.get('geda2_density', false);
 let simple = LS.get('geda2_simple', false);
 let theme = LS.get('geda2_theme', '') || (function(){ try{ return localStorage.getItem('geda_theme') || ''; }catch(e){ return ''; } })();
@@ -1395,7 +1402,7 @@ ob.addEventListener('click', e => {
 function begin(j){
   const n = { hid: j.householdId, did: j.deviceId, token: j.token, role: j.role, name: j.name, home: j.homeName };
   if (!LS.set('gb4_session', n)) throw Object.assign(new Error(), { code: 'storage' });
-  epoch++; ses = n; revoked = false; myName = n.name; base = null; queue = LS.get(kQueue(), []); lastOk = Date.now(); online = true;
+  epoch++; ses = n; revoked = false; myName = n.name; base = null; queue = loadQueue(); lastOk = Date.now(); online = true;
   tab = 'list'; cat = 'සියල්ල'; place = ''; searchText = ''; $('searchBox').value = '';
   setBase(j.state); rebuild(); pushNative(); render(); checkAI();
   const after = () => { offerLegacy(j.migrated); toast('🏠 “' + n.home + '” ගෙදරට සාදරයෙන් පිළිගන්නවා'); flushSoon(); };

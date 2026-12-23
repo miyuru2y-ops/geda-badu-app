@@ -168,6 +168,15 @@ public class MainActivity extends Activity {
                 .putString("key", key == null ? "" : key).putString("name", name == null ? "" : name).apply();
         }
 
+        /** නොයැවූ වෙනස්කම්: commit() = disk එකට ලිව්වට පස්සේ විතරයි ආපහු යන්නේ (process එක මැරුණත් තියෙනවා). clearAll() එකෙන් මැකෙනවා */
+        @JavascriptInterface public boolean keepQueue(String hid, String json) {
+            return getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).edit().putString("queue:" + hid, json).commit();
+        }
+
+        @JavascriptInterface public String keptQueue(String hid) {
+            return getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).getString("queue:" + hid, "[]");
+        }
+
         @JavascriptInterface public String notifStatus() {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             boolean on = nm != null && nm.areNotificationsEnabled();

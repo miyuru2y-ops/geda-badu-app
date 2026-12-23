@@ -14,8 +14,8 @@ android {
         applicationId appId              // පවුලේ app එකට (lk.gedabaduapp) වෙනස් — ඒකට උඩින් install වෙන්නේ නැහැ
         minSdk 24
         targetSdk 36
-        versionCode 40001
-        versionName '4.0.0-rc.1'
+        versionCode 40002
+        versionName '4.0.0-rc.2'
         buildConfigField 'String', 'SERVER_URL', '"' + serverUrl + '"'
     }
     signingConfigs {
