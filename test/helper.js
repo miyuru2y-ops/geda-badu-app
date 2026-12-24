@@ -9,6 +9,7 @@ async function boot(env, opt = {}) {
   Object.keys(e).forEach(k => e[k] === null && delete e[k]);
   const c = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: e }); let log = ''; c.stdout.on('data', d => log += d); c.stderr.on('data', d => log += d);
   const url = 'http://127.0.0.1:' + p; for (let i = 0; i < 100; i++) { try { await fetch(url + '/api/health'); break; } catch (x) { await new Promise(r => setTimeout(r, 50)); } }
+  if (c.exitCode !== null) throw Error('test server did not start (port in use?): ' + log.slice(0, 300)); // වෙන test server එකකට කතා කරන්නේ නැහැ
   const call = async (m, pth, { token, body, headers } = {}) => {
     const r = await fetch(url + pth, { method: m, headers: Object.assign({}, token ? { authorization: 'Bearer ' + token } : {}, body !== undefined ? { 'content-type': 'application/json' } : {}, headers), body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
     const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (x) { /* */ } return { s: r.status, j, t, h: r.headers };
