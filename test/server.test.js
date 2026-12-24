@@ -29,7 +29,7 @@ test('fail closed: state file එක කැඩුණොත් හිස් ල�
   assert.equal(fs.readFileSync(f, 'utf8'), '{broken'); assert.equal((await y.get('/api/state', k.token)).s, 200); await y.stop();
 });
 test('token නැතුව / වැරදි token / පරණ household key එකකින් කිසිම දත්තයක් නැහැ', async () => {
-  for (const p of ['/api/state', '/api/state?v=1', '/api/export', '/api/alerts', '/api/doses', '/api/widget', '/api/household', '/api/state?key=' + A.token, '/api/state?token=' + A.token])
+  for (const p of ['/api/state', '/api/state?v=1', '/api/export', '/api/alerts', '/api/widget', '/api/household', '/api/state?key=' + A.token, '/api/state?token=' + A.token])
     for (const h of [{}, { authorization: 'Bearer gb1_' + 'A'.repeat(43) }, { 'x-household-key': A.token }, { 'x-household': A.householdId }]) assert.equal((await s.get(p, null, h)).s, 401, p);
   for (const p of ['/api/ops', '/api/import', '/api/invite', '/api/leave', '/api/household/delete', '/api/members/remove']) assert.equal((await s.post(p, null, {})).s, 401);
 });
@@ -37,10 +37,10 @@ test('අලුත් ගෙදරක් පටන් ගන්නේ ප්‍�
 
 test('ගෙවල් දෙක: එකක වෙනස අනිත් එකට පේන්නේ නැහැ (හැම endpoint එකකම)', async () => {
   const mark = 'රහස්-ගෙදර-එක-TEST';
-  await op(s, A.token, { op: 'upsert', item: { id: 'secret1', name: mark, qty: 5, cat: 'බෙහෙත්', doses: [{ time: '00:01', qty: 1, who: mark }] } }, { op: 'request', rid: 'rq', text: mark }, { op: 'billUpsert', bill: { bid: 'bx', name: mark, day: 1 } }, { op: 'buy', items: [{ id: 'rice', qty: 5, price: 1000 }] });
+  await op(s, A.token, { op: 'upsert', item: { id: 'secret1', name: mark, qty: 5, cat: 'වෙනත්' } }, { op: 'request', rid: 'rq', text: mark }, { op: 'billUpsert', bill: { bid: 'bx', name: mark, day: 1 } }, { op: 'buy', items: [{ id: 'rice', qty: 5, price: 1000 }] });
   assert.ok((await s.get('/api/state', A2.token)).t.includes(mark), 'එකම ගෙදර අයට පේනවා');
   const before = (await s.get('/api/state', B.token)).j;
-  for (const p of ['/api/state', '/api/export', '/api/alerts', '/api/doses', '/api/widget', '/api/household']) { const r = await s.get(p, B.token); assert.equal(r.s, 200); assert.ok(!r.t.includes(mark), p); assert.ok(!r.t.includes(A.householdId), p); }
+  for (const p of ['/api/state', '/api/export', '/api/alerts', '/api/widget', '/api/household']) { const r = await s.get(p, B.token); assert.equal(r.s, 200); assert.ok(!r.t.includes(mark), p); assert.ok(!r.t.includes(A.householdId), p); }
   assert.equal(item(before, 'rice').qty, 0); assert.deepEqual(before.spend, {});
 });
 test('එකම item id / op uid ගෙවල් දෙකේම තිබුණත් වෙන වෙනම', async () => {
@@ -142,4 +142,9 @@ test('ගෙදර මකද්දී server එක නැවතුණා: ග�
   const fs = require('fs'), path = require('path'); const s1 = await H.boot({}), a = await H.mk(s1, 'TEST del A', 'T'), b = await H.mk(s1, 'TEST del B', 'T'); await s1.stop();
   const root = path.join(s1.dir, 'households'); fs.renameSync(path.join(root, a.householdId), path.join(root, '.del-' + a.householdId));
   const s2 = await H.boot({ DATA_DIR: s1.dir }); assert.equal((await s2.get('/api/state', a.token)).s, 401); assert.equal((await s2.get('/api/state', b.token)).s, 200); assert.match(s2.log(), /unfinished household deletion folders: 1/); assert.ok(!s2.log().includes(a.householdId)); assert.ok(fs.existsSync(path.join(root, '.del-' + a.householdId))); await s2.stop();
+});
+
+test('public version: බෙහෙත් වෙලාවල් තියාගන්නේ නැහැ (පරණ client එකක් / import එකක් එව්වත්)', async () => {
+  const h = await mk(s, 'TEST no-med', 'T'); const r = await op(s, h.token, { op: 'upsert', item: { id: 'm1', name: 'x', qty: 5, cat: 'බෙහෙත්', doses: [{ time: '08:00', qty: 1, who: 'WHO-X' }] } }, { op: 'dose', id: 'm1', time: '08:00', taken: true });
+  assert.equal(r.j.results[1].ok, false); const t = await s.get('/api/export', h.token); assert.ok(!/doses|doseLog|WHO-X/.test(t.t)); assert.equal(item(t.j, 'm1').cat, 'වෙනත්'); assert.equal(item(t.j, 'm1').qty, 5); assert.equal((await s.get('/api/doses', h.token)).s, 404);
 });

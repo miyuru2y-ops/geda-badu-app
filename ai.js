@@ -174,7 +174,7 @@ try {
 // 📸 බඩුවක photo එකක් → නම, කාණ්ඩය, ඒකකය, ප්‍රමාණය යෝජනා කරනවා
 async function identifyItem(state, image, mediaType) {
   const cats = CATS.length ? CATS : Array.from(new Set(state.items.map(i => i.cat)));
-  const prompt = `A Sri Lankan family photographed one household item (food, grocery, cleaning, personal care, medicine…) to add it to their stock app.
+  const prompt = `A Sri Lankan family photographed one household item (food, grocery, cleaning, personal care…) to add it to their stock app.
 Identify the main item in the photo.
 
 Their current list (id | Sinhala name | unit | category):

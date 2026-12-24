@@ -15,9 +15,9 @@
   var RATE_DAYS = 30;       // "තව දවස් කීයද" ගණන් හදන්න අන්තිම දවස් 30ක පාවිච්චිය
   var EXPIRY_WARN_DAYS = 7;
 
-  var CATS = ['ධාන්‍ය වර්ග', 'කුළුබඩු', 'මස් මාලු බිත්තර', 'කිරි නිෂ්පාදන', 'කුස්සියේ බඩු', 'බීම වර්ග', 'බිස්කට් සහ කෑම', 'පිරිසිදු කරන ද්‍රව්‍ය', 'පුද්ගලික සනීපාරක්ෂක', 'ළදරු', 'බෙහෙත්', 'වෙනත්'];
-  var SHOPS = ['සුපර්මාර්කට්', 'පොළ', 'ළඟ කඩේ', 'ෆාමසිය'];
-  var PLACES = ['කුස්සිය', 'ෆ්‍රිජ්', 'ස්ටෝර් රූම්', 'නාන කාමරේ', 'බෙහෙත් පෙට්ටිය'];
+  var CATS = ['ධාන්‍ය වර්ග', 'කුළුබඩු', 'මස් මාලු බිත්තර', 'කිරි නිෂ්පාදන', 'කුස්සියේ බඩු', 'බීම වර්ග', 'බිස්කට් සහ කෑම', 'පිරිසිදු කරන ද්‍රව්‍ය', 'පුද්ගලික සනීපාරක්ෂක', 'ළදරු', 'වෙනත්'];
+  var SHOPS = ['සුපර්මාර්කට්', 'පොළ', 'ළඟ කඩේ'];
+  var PLACES = ['කුස්සිය', 'ෆ්‍රිජ්', 'ස්ටෝර් රූම්', 'නාන කාමරේ'];
 
   // බඩුවල පින්තූර (emoji) — සරල mode එකේ ලොකුවට පේනවා
   var ICONS = {
@@ -28,10 +28,10 @@
     'soy-sauce': '🍶', 'tomato-sauce': '🍅', 'sunflower-oil': '🌻', coffee: '☕', biscuits: '🍪', peanuts: '🥜', jaggery: '🍯',
     tomato: '🍅', carrot: '🥕', beetroot: '🟣', cabbage: '🥬', beans: '🥬', brinjal: '🍆', 'bitter-gourd': '🥒', leeks: '🥬',
     cucumber: '🥒', greens: '🥬', banana: '🍌', lime: '🍋', apple: '🍎', orange: '🍊', mango: '🥭', papaya: '🍈', chicken: '🍗',
-    fish: '🐟', paracetamol: '💊', plaster: '🩹', antiseptic: '🧴', 'baby-soap': '🧼', 'adult-soap': '🧼', comfort: '🧴',
+    fish: '🐟', plaster: '🩹', antiseptic: '🧴', 'baby-soap': '🧼', 'adult-soap': '🧼', comfort: '🧴',
     'vim-soap': '🧽', 'vim-liquid': '🧴', dash: '🧴', toilet: '🚽', air: '🌸', shampoo: '🧴', conditioner: '🧴'
   };
-  var CAT_ICON = {'ධාන්‍ය වර්ග': '🌾', 'කුළුබඩු': '🌶️', 'මස් මාලු බිත්තර': '🥚', 'කිරි නිෂ්පාදන': '🥛', 'කුස්සියේ බඩු': '🥫', 'බීම වර්ග': '🥤', 'බිස්කට් සහ කෑම': '🍪', 'පිරිසිදු කරන ද්‍රව්‍ය': '🧹', 'පුද්ගලික සනීපාරක්ෂක': '🧴', 'ළදරු': '🍼', 'බෙහෙත්': '💊', 'වෙනත්': '📦'};
+  var CAT_ICON = {'ධාන්‍ය වර්ග': '🌾', 'කුළුබඩු': '🌶️', 'මස් මාලු බිත්තර': '🥚', 'කිරි නිෂ්පාදන': '🥛', 'කුස්සියේ බඩු': '🥫', 'බීම වර්ග': '🥤', 'බිස්කට් සහ කෑම': '🍪', 'පිරිසිදු කරන ද්‍රව්‍ය': '🧹', 'පුද්ගලික සනීපාරක්ෂක': '🧴', 'ළදරු': '🍼', 'වෙනත්': '📦'};
   // අලුත් emoji (Unicode 14+) පරණ ෆෝන්වල කොටුවක් විදිහට පේන නිසා පරණ ඒවට මාරු කරනවා
   var SAFE_EMOJI = { '\uD83E\uDED8': '🍲', '\uD83E\uDED3': '🥙', '\uD83E\uDEDB': '🥬', '\uD83E\uDEDA': '🌿' };
   function safeIcon(e) { return SAFE_EMOJI[e] || e; }
@@ -49,7 +49,7 @@
     { rid: 'rc-tea', name: 'කිරි තේ (4ට)', icon: '🍵', items: [{ id: 'tea', qty: 8 }, { id: 'milk-powder', qty: 30 }, { id: 'sugar', qty: 0.04 }] }
   ];
   // සුපර්මාර්කට් එකක සාමාන්‍ය පිළිවෙළ (දොරෙන් ඇතුළු වුණාම)
-  var DEFAULT_AISLE = ['මස් මාලු බිත්තර', 'කිරි නිෂ්පාදන', 'බිස්කට් සහ කෑම', 'බීම වර්ග', 'කුස්සියේ බඩු', 'ධාන්‍ය වර්ග', 'කුළුබඩු', 'පිරිසිදු කරන ද්‍රව්‍ය', 'පුද්ගලික සනීපාරක්ෂක', 'ළදරු', 'බෙහෙත්', 'වෙනත්'];
+  var DEFAULT_AISLE = ['මස් මාලු බිත්තර', 'කිරි නිෂ්පාදන', 'බිස්කට් සහ කෑම', 'බීම වර්ග', 'කුස්සියේ බඩු', 'ධාන්‍ය වර්ග', 'කුළුබඩු', 'පිරිසිදු කරන ද්‍රව්‍ය', 'පුද්ගලික සනීපාරක්ෂක', 'ළදරු', 'වෙනත්'];
   var BILL_SUGGEST = [
     { name: 'කරන්ට් බිල', icon: '⚡', day: 10 }, { name: 'වතුර බිල', icon: '💧', day: 15 },
     { name: 'ඉන්ටර්නෙට් / ෆෝන්', icon: '📶', day: 5 }, { name: 'ගෙවල් කුලිය', icon: '🏠', day: 1 }, { name: 'පාසල් ගාස්තු', icon: '🎒', day: 5 }
@@ -100,13 +100,6 @@
     var days = Math.round(num(r.days, 0)); if (days < 1 || days > 120) return null;
     return { days: days, qty: Math.max(0, r2(num(r.qty, 1))) || 1 };
   }
-  function cleanDoses(d) {
-    return (Array.isArray(d) ? d : []).map(function (x) {
-      var t = str(x && x.time, 5); if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return null;
-      return { time: t, qty: Math.max(0, r2(num(x.qty, 1))) || 1, who: str(x.who, 30) };
-    }).filter(Boolean).slice(0, 8).sort(function (a, b) { return a.time < b.time ? -1 : 1; });
-  }
-
   function cleanHist(h) {
     return (Array.isArray(h) ? h : []).map(function (x) {
       if (!x || !validDate(str(x.d, 10))) return null;
@@ -134,7 +127,6 @@
       barcode: str(it.barcode, 40),
       icon: str(it.icon, 8),
       prices: cleanPrices(it.prices),                    // කඩෙන් කඩට මිල {කඩේ: {price, date}}
-      doses: cleanDoses(it.doses),                       // බෙහෙත් වෙලාවල් [{time:'08:00', qty:1, who:'අම්මා'}]
       repeat: cleanRepeat(it.repeat),                    // 🔄 පුරුද්දට ගන්නවා {days: 7, qty: 1} — නැත්නම් null
       lastBuy: validDate(str(it.lastBuy, 10)) ? str(it.lastBuy, 10) : '',
       onlyOut: !!it.onlyOut,                              // 🚫 ඉවර උනාම විතරයි ගන්නේ (මාසික ගණන් වලට අයිති නැහැ)
@@ -202,7 +194,6 @@
       gas: { history: s.gas && Array.isArray(s.gas.history) ? s.gas.history.filter(validDate).slice(-12) : [], days: s.gas ? Math.max(0, Math.round(num(s.gas.days, 0))) : 0, spend: s.gas && s.gas.spend && typeof s.gas.spend === 'object' ? s.gas.spend : {} },
       aisles: s.aisles && typeof s.aisles === 'object' ? s.aisles : {},       // 🗺️ කඩේ ඇතුළේ කාණ්ඩ පිළිවෙළ {කඩේ: [cat…]}
       plan: s.plan && typeof s.plan === 'object' ? s.plan : {},               // සතියේ කෑම {'2026-10-28': ['rc-dal']}
-      doseLog: s.doseLog && typeof s.doseLog === 'object' ? s.doseLog : {},  // {'2026-10-28': {'paracetamol@08:00': {by, ts}}}
       budget: { total: s.budget ? Math.max(0, r2(num(s.budget.total, 0))) : 0, cats: s.budget && s.budget.cats && typeof s.budget.cats === 'object' ? s.budget.cats : {} },
       waste: Array.isArray(s.waste) ? s.waste.filter(function (w) { return w && validDate(str(w.d, 10)); }).map(cleanWaste).slice(-200) : [],  // 🗑️ විසි කළ බඩු
       seenOps: Array.isArray(s.seenOps) ? s.seenOps.slice(-SEEN_MAX) : []
@@ -237,7 +228,6 @@
     state.requests = state.requests.filter(function (r) { return !r.done || (r.doneTs || 0) > cutTs; });
     var cut14 = addDays(today, -14);
     Object.keys(state.plan).forEach(function (d) { if (d < cut14) delete state.plan[d]; });
-    Object.keys(state.doseLog).forEach(function (d) { if (d < addDays(today, -7)) delete state.doseLog[d]; });
     // මාස 13කට වඩා පරණ වියදම් අයින්
     var months = Object.keys(state.spend).sort();
     months.slice(0, Math.max(0, months.length - 13)).forEach(function (m) { delete state.spend[m]; });
@@ -331,7 +321,7 @@
           addLog(state, op, clean, clean.qty, 'new');
         } else {
           var qtyBefore = it.qty;
-          ['name', 'cat', 'unit', 'monthly', 'daily', 'low', 'shop', 'place', 'expiry', 'barcode', 'icon', 'doses', 'repeat', 'onlyOut'].forEach(function (k) {
+          ['name', 'cat', 'unit', 'monthly', 'daily', 'low', 'shop', 'place', 'expiry', 'barcode', 'icon', 'repeat', 'onlyOut'].forEach(function (k) {
             if (op.item[k] !== undefined) it[k] = clean[k];
           });
           if (it.repeat && !it.lastBuy) it.lastBuy = op.date;   // පුරුද්ද අද ඉඳන් ගණන් කරනවා
@@ -445,18 +435,6 @@
         var rids = (Array.isArray(op.rids) ? op.rids : []).map(function (x) { return str(x, 40); }).filter(function (x) { return state.recipes.some(function (r) { return r.rid === x; }); }).slice(0, 10);
         if (rids.length) state.plan[op.day] = rids; else delete state.plan[op.day];
         break;
-      case 'dose':
-        // බෙහෙත් බිව්වා / නැහැ
-        it = find(state, op.id); if (!it) return { ok: false, err: 'no item' };
-        var dz = null; it.doses.forEach(function (x) { if (x.time === op.time) dz = x; }); if (!dz) return { ok: false, err: 'no dose' };
-        var dl = state.doseLog[op.date] || (state.doseLog[op.date] = {}), dk = it.id + '@' + op.time;
-        if (op.taken && !dl[dk]) {
-          dl[dk] = { by: op.by, ts: op.ts || 0 };
-          var b0 = it.qty; it.qty = Math.max(0, r2(it.qty - dz.qty)); addLog(state, op, it, r2(it.qty - b0), 'use');
-        } else if (!op.taken && dl[dk]) {
-          delete dl[dk]; var b1 = it.qty; it.qty = r2(it.qty + dz.qty); addLog(state, op, it, r2(it.qty - b1), 'undo:use');
-        }
-        break;
       case 'aisles':
         var shopName = str(op.shop, 30); if (!shopName) return { ok: false, err: 'no shop' };
         var order = (Array.isArray(op.order) ? op.order : []).filter(function (c) { return CATS.indexOf(c) >= 0; });
@@ -491,17 +469,6 @@
       if (w === 'use' || w === 'cook') o.used = r2(o.used - l.delta);
       else if (w === 'buy' || w === 'add') o.bought = r2(o.bought + l.delta);
       if (l.p && l.why === 'buy') o.spent = r2(o.spent + l.p);
-    });
-    return out;
-  }
-
-  // ඇත්ත පාවිච්චියෙන් දවසකට යන ප්‍රමාණය ඉගෙනගන්නවා → "තව දවස් කීයද"
-  // "තව දවස් කීයද" ඇස්තමේන්තුව අයින් කළා (පාවිච්චිය අනියමයි). බෙහෙත් වලට විතරක් — බොන වෙලාවල් ඇති නිසා හරියටම දන්නවා.
-  function usageRates(state, today) {
-    var out = {};
-    state.items.forEach(function (it) {
-      var perDay = (it.doses || []).reduce(function (a, d) { return a + d.qty; }, 0);
-      if (perDay > 0) out[it.id] = { rate: Math.round(perDay * 1000) / 1000, daysLeft: Math.floor(it.qty / perDay) };
     });
     return out;
   }
@@ -543,19 +510,10 @@
     if (repeatDue(it, today)) base = Math.max(base, it.repeat.qty);
     return base;
   }
-  // බෙහෙත් වෙලාවල් — අද
-  function dosesToday(state, today) {
-    var out = [], dl = (state.doseLog || {})[today] || {};
-    state.items.forEach(function (it) { (it.doses || []).forEach(function (d) {
-      out.push({ id: it.id, name: it.name, unit: it.unit, time: d.time, qty: d.qty, who: d.who, taken: dl[it.id + '@' + d.time] || null, stock: it.qty });
-    }); });
-    return out.sort(function (a, b) { return a.time < b.time ? -1 : 1; });
-  }
   function nowHM(d) {
     try { return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(d || new Date()); }
     catch (e) { var o = new Date((d || new Date()).getTime() + 330 * 60000); return o.toISOString().slice(11, 16); }
   }
-  function hmMin(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)); }
 
   function shopNeededBase(it) {
     if (it.onlyOut) return it.qty <= 0 ? 1 : 0;
@@ -666,16 +624,9 @@
   }
 
   // ෆෝන් notification එකටයි app එකේ banner එකටයි පණිවිඩ
-  function alerts(state, today, rates, hm) {
-    rates = rates || usageRates(state, today);
+  function alerts(state, today) {
     var out = [];
     var pn = planNeeds(state, today);
-    // බෙහෙත් — වෙලාව පැනලා පැයක් ගියත් බිව්වේ නැත්නම්
-    hm = hm || nowHM();
-    var missed = dosesToday(state, today).filter(function (d) { return !d.taken && hmMin(hm) - hmMin(d.time) >= 60; });
-    if (missed.length) out.push({ kind: 'dose', text: '💊 තාම බිව්වේ නැහැ: ' + missed.map(function (d) { return (d.who ? d.who + ' — ' : '') + d.name + ' (' + d.time + ')'; }).join(', ') });
-    var lowMed = state.items.filter(function (it) { return it.doses && it.doses.length && rates[it.id] && rates[it.id].daysLeft <= 5; }).map(function (it) { return it.name; });
-    if (lowMed.length) out.push({ kind: 'medLow', text: '💊 බෙහෙත් ඉවර වෙන්න ළඟයි (දවස් 5ක් ඇතුළත): ' + lowMed.join(', ') + ' — ෆාමසියට යන්න' });
     var expired = [], soon = [];
     state.items.forEach(function (it) {
       var e = expiryStatus(it, today);
@@ -684,8 +635,6 @@
     });
     if (expired.length) out.push({ kind: 'expired', text: '⛔ කල් ඉකුත් වෙලා: ' + expired.join(', ') });
     if (soon.length) out.push({ kind: 'expiry', text: '⏰ ළඟදීම කල් ඉකුත් වෙනවා: ' + soon.join(', ') });
-    var ending = state.items.filter(function (it) { var r = rates[it.id]; return r && it.qty > 0 && r.daysLeft <= 3; }).map(function (it) { return it.name; });
-    if (ending.length) out.push({ kind: 'ending', text: '⏳ දවස් 3කින් ඉවර වෙනවා: ' + ending.join(', ') });
     var finished = state.items.filter(function (it) { return it.qty <= 0 && (it.monthly > 0 || it.daily > 0 || it.onlyOut); }).map(function (it) { return it.name; });
     if (finished.length) out.push({ kind: 'finished', text: '🚫 ඉවරයි: ' + finished.join(', ') });
     var open = state.requests.filter(function (r) { return !r.done; });
@@ -717,7 +666,6 @@
   // Client එකට යවන හැඩය (log එක ඔක්කොම නෙවෙයි — අන්තිම 60 සහ සාරාංශය විතරයි)
   function publicView(state, today) {
     today = today || localDate();
-    var rates = usageRates(state, today);
     return {
       schema: 3,
       version: state.version,
@@ -736,9 +684,7 @@
       plan: state.plan,
       aisles: state.aisles,
       waste: state.waste,
-      doseLog: state.doseLog,
       summary: monthSummary(state),
-      rates: rates,
       recent: state.log.slice(-60).reverse(),
       // මිලක් තියෙන ගැනුම් විතරක් (අන්තිම දවස් 70) — app එකේ කාණ්ඩ වියදම / මාසික සාරාංශයට
       paidLog: state.log.filter(function (l) { return l.p && l.d >= addDays(today, -70); })
@@ -748,8 +694,8 @@
   return {
     TZ: TZ, CATS: CATS, SHOPS: SHOPS, PLACES: PLACES, r2: r2, localDate: localDate, monthOf: monthOf, addDays: addDays,
     normalize: normalize, rollover: rollover, pruneLog: pruneLog, apply: apply, applyOnce: applyOnce, monthSummary: monthSummary,
-    usageRates: usageRates, isLow: isLow, expiryStatus: expiryStatus, shopNeeded: shopNeeded, stepFor: stepFor, alerts: alerts,
+    isLow: isLow, expiryStatus: expiryStatus, shopNeeded: shopNeeded, stepFor: stepFor, alerts: alerts,
     publicView: publicView, cleanItem: cleanItem, iconFor: iconFor, gasStatus: gasStatus, spendByCat: spendByCat, monthTotal: monthTotal,
-    billsStatus: billsStatus, billsTotal: billsTotal, planNeeds: planNeeds, repeatDue: repeatDue, DEFAULT_AISLE: DEFAULT_AISLE, dosesToday: dosesToday, nowHM: nowHM, monthReport: monthReport, wasteReport: wasteReport, comparePrices: comparePrices, unitPrice: unitPrice, prevMonth: prevMonth, BILL_SUGGEST: BILL_SUGGEST
+    billsStatus: billsStatus, billsTotal: billsTotal, planNeeds: planNeeds, repeatDue: repeatDue, DEFAULT_AISLE: DEFAULT_AISLE, nowHM: nowHM, monthReport: monthReport, wasteReport: wasteReport, comparePrices: comparePrices, unitPrice: unitPrice, prevMonth: prevMonth, BILL_SUGGEST: BILL_SUGGEST
   };
 });

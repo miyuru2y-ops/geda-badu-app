@@ -124,7 +124,6 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
         AlertScheduler.schedule(this);
-        DoseScheduler.scheduleAll(this);
     }
 
     /** Camera app එක අරිනවා — photo එක app එකේ cache එකේ (gallery එකට යන්නේ නැහැ) */
@@ -189,7 +188,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String notifStatus() {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             boolean on = nm != null && nm.areNotificationsEnabled();
- return on ? "✅ ON — උදේ 8ට, හවස 6ට, බෙහෙත් වෙලාවට" : "⛔ OFF — ෆෝන් Settings → Apps → ගෙදර බඩු → Notifications";
+ return on ? "✅ ON — උදේ 8ට සහ හවස 6ට" : "⛔ OFF — ෆෝන් Settings → Apps → ගෙදර බඩු → Notifications";
         }
 
         @JavascriptInterface public void scan() { runOnUiThread(MainActivity.this::startScan); }
@@ -197,11 +196,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean hasFileChooser() { return true; }
 
         @JavascriptInterface public void listen() { runOnUiThread(MainActivity.this::startVoice); }
-
-        @JavascriptInterface public void setDoses(String json) {
-            getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).edit().putString("doses", json == null ? "[]" : json).apply();
-            DoseScheduler.scheduleAll(MainActivity.this);
-        }
 
         @JavascriptInterface public void refreshWidget() { GedaWidget.refresh(MainActivity.this); }
 

@@ -24,23 +24,6 @@ public class AlertReceiver extends BroadcastReceiver {
         String a = intent.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
             AlertScheduler.schedule(ctx);
-            DoseScheduler.scheduleAll(ctx);
-            return;
-        }
-        if (DoseScheduler.ACTION.equals(a)) {
-            // 💊 බෙහෙත් වෙලාව. ගෙදරින් අයින් වෙලා නම් ඉතුරු වුණු alarm එකක් පෙන්නන්නෙත්, ආයේ දාන්නෙත් නැහැ
-            if (ctx.getSharedPreferences(AlertScheduler.PREFS, Context.MODE_PRIVATE).getString("key", "").isEmpty()) return;
-            try {
-                org.json.JSONObject d = new org.json.JSONObject(intent.getStringExtra("dose"));
-                String who = d.optString("who", ""), unit = d.optString("unit", "");
-                double q = d.optDouble("qty", 1);
-                String qty = q == Math.floor(q) ? String.valueOf((long) q) : String.valueOf(q);
-                show(ctx, 100 + intent.getIntExtra("idx", 0), "💊 බෙහෙත් වෙලාව — " + d.optString("time"),
-                    (who.isEmpty() ? "" : who + ": ") + d.optString("name") + " " + qty + (unit.isEmpty() ? "" : " " + unit) + " බොන්න. බිව්වාම app එකේ ☑ කරන්න.");
-                // හෙට මේ වෙලාවටම
-                android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-                if (am != null) DoseScheduler.schedule(ctx, am, intent.getIntExtra("idx", 0), d);
-            } catch (Exception ignored) { }
             return;
         }
         if (!ACTION_CHECK.equals(a)) return;
@@ -76,7 +59,7 @@ public class AlertReceiver extends BroadcastReceiver {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(nid == 1 ? "🏠 ගෙදර බඩු" : title).setContentText(nid == 1 ? title : text)
             .setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true)
-            .setColor(0xFF0E7A4B).setVisibility(Notification.VISIBILITY_PRIVATE);   // lock screen එකේ බෙහෙත් / වියදම් විස්තර පේන්නේ නැහැ
+            .setColor(0xFF0E7A4B).setVisibility(Notification.VISIBILITY_PRIVATE);   // lock screen එකේ වියදම් විස්තර පේන්නේ නැහැ
         nm.notify(nid, b.build());
     }
 }

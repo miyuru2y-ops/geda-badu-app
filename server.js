@@ -132,13 +132,12 @@ async function api(req, res, p, url) {
     if (p === '/api/state') { const st = store.state(a.hid); if (url.searchParams.get('v') === st.version + '_' + today()) { res.writeHead(204, Object.assign({ 'Cache-Control': 'no-store' }, SEC)); return res.end(); } return send(res, 200, view(a)); }
     if (p === '/api/household') return send(res, 200, store.info(a));
     const st = store.state(a.hid), t = today();
-    if (p === '/api/doses') { const list = []; st.items.forEach(it => (it.doses || []).forEach(d => list.push({ id: it.id, name: it.name, unit: it.unit, time: d.time, qty: d.qty, who: d.who }))); return send(res, 200, { doses: list }); }
     if (p === '/api/widget') {
       const pn = core.planNeeds(st, t), low = st.items.filter(core.isLow).sort((x, y) => x.qty - y.qty).map(i => core.iconFor(i) + ' ' + i.name);
       const shop = st.items.filter(i => core.shopNeeded(i, pn[i.id], t) > 0).length + st.requests.filter(r => !r.done).length;
-      return send(res, 200, { low: low.slice(0, 6), lowCount: low.length, shop, alerts: core.alerts(st, t).filter(x => x.kind !== 'requests' && x.kind !== 'dose' && x.kind !== 'medLow').map(x => x.text).slice(0, 2) });
+      return send(res, 200, { low: low.slice(0, 6), lowCount: low.length, shop, alerts: core.alerts(st, t).filter(x => x.kind !== 'requests').map(x => x.text).slice(0, 2) });
     }
-    if (p === '/api/alerts') return send(res, 200, { date: t, alerts: core.alerts(st, t, null, core.nowHM()) });
+    if (p === '/api/alerts') return send(res, 200, { date: t, alerts: core.alerts(st, t) });
     if (p === '/api/export') { const out = Object.assign({}, st); delete out.seenOps; return send(res, 200, out, { 'Content-Disposition': 'attachment; filename="geda-badu-' + t + '.json"' }); }
     throw new Fail(404, 'not_found');
   }

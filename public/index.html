@@ -104,8 +104,6 @@ body.simple .tabs button{font-size:16px;padding:12px 2px} body.simple .tabs .ic{
 .cbar{margin:7px 0;font-size:13px} .cbar div:first-child{display:flex;justify-content:space-between;margin-bottom:3px}
 .bar i.over{background:var(--red)} .bar i.near{background:var(--amber)}
 .aisle{background:var(--soft);padding:4px 12px;font-size:12px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line)}
-.dose{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)} .dose:last-child{border-bottom:0}
-.dose.taken .ri-name{text-decoration:line-through;opacity:.6}
 .plan-day{padding:8px 0;border-bottom:1px solid var(--line)} .plan-day b{display:block;margin-bottom:4px}
 .plan-day .chips{margin:0;flex-wrap:wrap;overflow:visible} .rchips button.planned{border:2px solid var(--main)}
 .rcrow{display:grid;grid-template-columns:28px 1fr 74px 84px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -130,8 +128,7 @@ body.simple .tabs button{font-size:16px;padding:12px 2px} body.simple .tabs .ic{
 </div>
 
 <section id="view-list">
-  <div class="card" id="doseCard" style="display:none"></div>
-  <div class="card" style="padding:12px 14px;display:none">
+    <div class="card" style="padding:12px 14px;display:none">
     <div style="display:flex;justify-content:space-between;align-items:center"><b>🍳 අද උයන්නේ මොනවද?</b><span><button class="btn hide-simple" id="planBtn" style="padding:6px 10px;font-size:13px">📅 සතියට</button> <button class="btn hide-simple" id="recipesBtn" style="padding:6px 10px;font-size:13px">⚙️</button></span></div>
     <p class="muted" style="margin:4px 0 6px">කෑමක් tap කළාම ඒකට යන බඩු ටික තොගයෙන් අඩු වෙනවා.</p>
     <div class="rchips" id="recipeChips"></div>
@@ -190,11 +187,6 @@ body.simple .tabs button{font-size:16px;padding:12px 2px} body.simple .tabs .ic{
   <label for="e-repeat">🔄 පුරුද්දට ගන්නවා (ඒ දවසට සාප්පු ලිස්ට් එකට ඉබේම)</label>
   <div class="grid2"><select id="e-repeat"><option value="0">නැහැ</option><option value="1">හැමදාම</option><option value="2">දවස් 2කට</option><option value="3">දවස් 3කට</option><option value="7">සතියට වරක්</option><option value="14">සති 2කට</option><option value="30">මාසෙට වරක්</option></select>
   <input id="e-repeatQty" type="number" step="any" min="0" inputmode="decimal" placeholder="ගන්න ප්‍රමාණය"></div>
-  <div id="doseBox" style="display:none">
-    <label>💊 බොන වෙලාවල් (මතක් කරන්න)</label>
-    <div id="e-doses"></div>
-    <button class="btn" id="e-addDose" style="width:100%;margin-top:4px">➕ වෙලාවක් එකතු කරන්න</button>
-  </div>
   <label for="e-barcode">Barcode</label>
   <div style="display:flex;gap:8px"><input id="e-barcode" maxlength="40" inputmode="numeric" style="flex:1"><button class="btn scanOnly" id="e-scan" style="margin:6px 0;display:none">📷</button></div>
   <datalist id="units"><option value="kg"><option value="g"><option value="L"><option value="ml"><option value="පැකට්"><option value="බෝතල්"><option value="ටින්"><option value="ගෙඩි"><option value="මිටි"><option value="රෝල්"></datalist>
@@ -375,7 +367,7 @@ body.simple .tabs button{font-size:16px;padding:12px 2px} body.simple .tabs .ic{
   <label>පාට</label>
   <div class="row" id="swatches" style="margin-top:4px"></div>
   <div class="card" style="margin-top:14px;background:var(--soft)">
-    <b>💾 Backup</b><p class="muted" style="margin:4px 0 8px">Server එක දවසකට එක backup එකක් තියාගන්නවා (දවස් 30ක්). කොපි කරන backup එකේ බෙහෙත් සහ වියදම් තොරතුරුත් තියෙනවා — ආරක්ෂිත තැනක තියාගන්න.</p>
+    <b>💾 Backup</b><p class="muted" style="margin:4px 0 8px">Server එක දවසකට එක backup එකක් තියාගන්නවා (දවස් 30ක්). කොපි කරන backup එකේ වියදම් තොරතුරුත් තියෙනවා — ආරක්ෂිත තැනක තියාගන්න.</p>
     <div class="row" style="margin:0"><button class="btn" id="expBtn">📤 Backup කොපි කරන්න</button><button class="btn" id="impOpen">📥 Backup එකක් දාන්න</button></div>
     <div id="impBox" style="display:none"><textarea id="impText" rows="4" placeholder="Backup කෝඩ් එක මෙතන paste කරන්න"></textarea><button class="btn danger" id="impBtn">⚠️ මේ backup එක දාන්න (දැන් තියෙන ලිස්ට් එක වෙනුවට)</button></div>
   </div>

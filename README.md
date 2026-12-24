@@ -1,4 +1,4 @@
-# ගෙදර බඩු — public version (4.0.0)
+# ගෙදර බඩු — public version (4.0.1)
 
 පවුල් ගොඩකට එක server එකක්; හැම ගෙදරකම දත්ත වෙන වෙනම. මූලාශ්‍රය: `main` `0cc978e` (v3.6 / web v22). මේක release candidate එකක් — publish කරලා නැහැ.
 

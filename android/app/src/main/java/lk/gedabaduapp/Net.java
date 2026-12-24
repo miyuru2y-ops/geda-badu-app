@@ -57,7 +57,6 @@ class Net {
         if (session != null) e.putString("session", session);
         if (keepQueue) for (Map.Entry<String, ?> x : p.getAll().entrySet()) if (x.getKey().startsWith("queue:")) e.putString(x.getKey(), (String) x.getValue());
         boolean ok = e.commit();
-        DoseScheduler.scheduleAll(ctx);
         GedaWidget.refresh(ctx);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE); if (nm != null) nm.cancelAll();
         return ok;

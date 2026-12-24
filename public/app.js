@@ -5,7 +5,7 @@ const CATALOG = window.GEDA_CATALOG || [];
 const APP_VERSION = '4.0';
 const NATIVE = window.GedaNative || null; // අලුත් APK (v2.1+) එකේ විතරයි
 const CAT_ORDER = ['සියල්ල'].concat(C.CATS);
-const CAT_EMOJI = {'සියල්ල': '🏠', 'එළවළු': '🥦', 'කොළ වර්ග': '🥬', 'පළතුරු': '🍎', 'ධාන්‍ය වර්ග': '🌾', 'කුළුබඩු': '🌶️', 'මස් මාලු බිත්තර': '🥚', 'කිරි නිෂ්පාදන': '🥛', 'කුස්සියේ බඩු': '🥫', 'බීම වර්ග': '🥤', 'බිස්කට් සහ කෑම': '🍪', 'පිරිසිදු කරන ද්‍රව්‍ය': '🧹', 'පුද්ගලික සනීපාරක්ෂක': '🧴', 'ළදරු': '🍼', 'බෙහෙත්': '💊', 'වෙනත්': '📦'};
+const CAT_EMOJI = {'සියල්ල': '🏠', 'එළවළු': '🥦', 'කොළ වර්ග': '🥬', 'පළතුරු': '🍎', 'ධාන්‍ය වර්ග': '🌾', 'කුළුබඩු': '🌶️', 'මස් මාලු බිත්තර': '🥚', 'කිරි නිෂ්පාදන': '🥛', 'කුස්සියේ බඩු': '🥫', 'බීම වර්ග': '🥤', 'බිස්කට් සහ කෑම': '🍪', 'පිරිසිදු කරන ද්‍රව්‍ය': '🧹', 'පුද්ගලික සනීපාරක්ෂක': '🧴', 'ළදරු': '🍼', 'වෙනත්': '📦'};
 const THEMES = ['#0e7a4b','#1565c0','#6a1b9a','#b45309','#be123c','#334155'];
 const WHY = {waste:'🗑️ විසි කළා',use:'පාවිච්චි',add:'එකතු',cook:'🍳 ඉව්වා',buy:'🛒 ගත්තා',set:'✏️ හැදුවා',new:'➕ අලුත්'};
 const MONTHS = ['ජන','පෙබ','මාර්','අප්‍රේ','මැයි','ජූනි','ජූලි','අගෝ','සැප්','ඔක්','නොවැ','දෙසැ'];
@@ -70,13 +70,8 @@ function rebuild(){
   if (!base) { S = null; return; }
   const st = C.normalize(clone(base), today());
   queue.forEach(op => C.apply(st, clone(op)));
-  S = Object.assign({}, base, { items: st.items, lastCookDate: st.lastCookDate, monthStart: st.monthStart, ticks: st.ticks, requests: st.requests, spend: st.spend, shopDay: st.shopDay, recipes: st.recipes, bills: st.bills, gas: st.gas, budget: st.budget, plan: st.plan, doseLog: st.doseLog, aisles: st.aisles, waste: st.waste, log: base.paidLog || [] });
-  // offline වෙනස්කම් එක්ක "තව දවස්" ගණන ආයේ හදනවා
-  const rates = {}; Object.keys(base.rates || {}).forEach(id => { const it = S.items.find(i => i.id === id); const r = base.rates[id]; if (it && r.rate > 0) rates[id] = { rate: r.rate, daysLeft: Math.floor(it.qty / r.rate) }; });
-  S.items.forEach(it => { const pd = (it.doses || []).reduce((x, d) => x + d.qty, 0); if (pd > 0) rates[it.id] = { rate: pd, daysLeft: Math.floor(it.qty / pd) }; });
-  S.rates = rates;
+  S = Object.assign({}, base, { items: st.items, lastCookDate: st.lastCookDate, monthStart: st.monthStart, ticks: st.ticks, requests: st.requests, spend: st.spend, shopDay: st.shopDay, recipes: st.recipes, bills: st.bills, gas: st.gas, budget: st.budget, plan: st.plan, aisles: st.aisles, waste: st.waste, log: base.paidLog || [] });
   S.planNeeds = C.planNeeds(S, today());
-  try { pushDoses(); } catch (e) {}
 }
 rebuild();
 
@@ -173,14 +168,6 @@ function undoable(res, of, extra){
 // ---------- helpers ----------
 const item = id => S && S.items.find(i => i.id === id);
 const need = it => C.shopNeeded(it, S && S.planNeeds ? S.planNeeds[it.id] : 0, today());
-var lastDosesJson = ''; // var — rebuild() එක මේකට කලින් call වෙනවා (APK එකේ crash එක)
-function pushDoses(){
-  // APK එකට බෙහෙත් වෙලාවල් දෙනවා — alarm දාන්න
-  if (!NATIVE || !NATIVE.setDoses || !S) return;
-  const list = []; S.items.forEach(it => (it.doses || []).forEach(d => list.push({ id: it.id, name: it.name, unit: it.unit, time: d.time, qty: d.qty, who: d.who })));
-  const j = JSON.stringify(list); if (j === lastDosesJson) return; lastDosesJson = j;
-  try { NATIVE.setDoses(j); } catch (e) {}
-}
 function priceCompare(it){
   const ps = Object.keys(it.prices || {}).map(k => ({ shop: k, price: it.prices[k].price })).sort((a, b) => a.price - b.price);
   if (ps.length < 2) return '';
@@ -195,13 +182,6 @@ function histChart(it){
   return `<div class="card" style="padding:8px 10px;margin:0 0 8px"><b style="font-size:13px">📊 මිල ඉතිහාසය</b>
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="මිල ඉතිහාසය"><polyline fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="${col}"/>`).join('')}</svg>
     <p class="muted" style="margin:2px 0 0">${esc(first.d)} ${rs(first.p)} → ${esc(last.d)} <b>${rs(last.p)}</b> ${diff ? (diff > 0 ? '<span class="low">↑ ' + rs(diff) + '</span>' : '<span style="color:var(--main)">↓ ' + rs(-diff) + '</span>') : ''} • අඩුම ${rs(mn)} • වැඩිම ${rs(mx)}</p></div>`;
-}
-function daysLeftTxt(it){
-  const r = S.rates && S.rates[it.id]; if (!r || it.qty <= 0) return '';
-  const d = r.daysLeft;
-  const cls = d <= 3 ? 'red' : d <= 7 ? 'amber' : '';
-  const txt = d >= 60 ? '⏳ මාස ' + Math.floor(d / 30) + '+' : d === 0 ? '⏳ අදින් ඉවරයි' : '⏳ තව දවස් ' + d;
-  return `<span class="tag ${cls}">${txt}</span>`;
 }
 function expiryTxt(it){
   const e = C.expiryStatus(it, today()); if (!e || e.level === 'ok') return '';
@@ -278,7 +258,7 @@ function openEdit(id, opts){
       <button data-act="plus" data-id="${esc(it.id)}"><b>+</b>${fmt(C.stepFor(it))}</button>
       <button data-act="finish" data-id="${esc(it.id)}"><b>🚫</b>ඉවරයි</button>
       <button data-act="buy1" data-id="${esc(it.id)}"><b>🛒</b>ගත්තා</button></div>
-      <p class="muted" style="margin:0 0 6px">දැන් <b>${fmt(it.qty)}${unitTxt(it)}</b> ${daysLeftTxt(it)} ${expiryTxt(it)} ${it.price ? '• ' + priceTxt(it) : ''}</p>${priceCompare(it)}${histChart(it)}${it.qty > 0 ? `<div class="row"><button class="btn danger" data-act="wasteItem" data-id="${esc(it.id)}" style="flex:1">🗑️ විසි කළා (නරක් වුණා / කල් ඉකුත්)</button></div>` : ''}` : '';
+      <p class="muted" style="margin:0 0 6px">දැන් <b>${fmt(it.qty)}${unitTxt(it)}</b> ${expiryTxt(it)} ${it.price ? '• ' + priceTxt(it) : ''}</p>${priceCompare(it)}${histChart(it)}${it.qty > 0 ? `<div class="row"><button class="btn danger" data-act="wasteItem" data-id="${esc(it.id)}" style="flex:1">🗑️ විසි කළා (නරක් වුණා / කල් ඉකුත්)</button></div>` : ''}` : '';
   $('e-icon').value = it ? (it.icon || '') : '';
   $('e-icon').placeholder = it ? C.iconFor(it) : '📦';
   $('e-name').value = it ? it.name : (opts.name || '');
@@ -294,21 +274,13 @@ function openEdit(id, opts){
   $('e-place').value = it ? it.place : '';
   $('e-barcode').value = it ? it.barcode : (opts.barcode || '');
   $('e-del').style.display = it ? '' : 'none';
-  $('e-doses').innerHTML = (it && it.doses ? it.doses : []).map(doseRow).join('');
   $('e-repeat').value = it && it.repeat ? String(it.repeat.days) : '0';
   if (!$('e-repeat').value) { $('e-repeat').insertAdjacentHTML('beforeend', `<option value="${it.repeat.days}">දවස් ${it.repeat.days}කට</option>`); $('e-repeat').value = String(it.repeat.days); }
   $('e-repeatQty').value = it && it.repeat ? fmt(it.repeat.qty) : '';
   $('e-onlyOut').checked = !!(it && it.onlyOut);
-  showDoseBox();
   openSheet('editSheet');
   if (!it && !opts.name) setTimeout(() => $('e-name').focus(), 50);
 }
-function doseRow(d){
-  return `<div class="rrow" style="grid-template-columns:110px 70px 1fr 40px"><input class="d-time" type="time" value="${d ? esc(d.time) : '08:00'}"><input class="d-qty" type="number" step="any" min="0" inputmode="decimal" value="${d ? fmt(d.qty) : 1}" placeholder="ප්‍රමාණය"><input class="d-who" maxlength="30" placeholder="කාටද (උදා: සීයා)" value="${d ? esc(d.who) : ''}"><button class="mini danger" data-act="rrowdel">✕</button></div>`;
-}
-function showDoseBox(){ $('doseBox').style.display = ($('e-cat').value === 'බෙහෙත්' || document.querySelector('#e-doses .rrow')) ? '' : 'none'; }
-$('e-cat').addEventListener('change', showDoseBox);
-$('e-addDose').onclick = () => $('e-doses').insertAdjacentHTML('beforeend', doseRow(null));
 function numVal(id){ const v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : 0; }
 $('e-save').onclick = () => {
   const name = $('e-name').value.trim(); if (!name) { $('e-name').focus(); return toast('නම දාන්න'); }
@@ -317,8 +289,7 @@ $('e-save').onclick = () => {
     id: isNew ? 'x' + uid() : editingId, name, cat: $('e-cat').value, unit: $('e-unit').value.trim(), icon: $('e-icon').value.trim(),
     onlyOut: $('e-onlyOut').checked, monthly: numVal('e-monthly'), daily: numVal('e-daily'), low: numVal('e-low'), price: numVal('e-price'),
     expiry: $('e-expiry').value || '', shop: $('e-shop').value.trim(), place: $('e-place').value.trim(), barcode: $('e-barcode').value.trim(),
-    repeat: Number($('e-repeat').value) > 0 ? { days: Number($('e-repeat').value), qty: numVal('e-repeatQty') || C.stepFor({ unit: $('e-unit').value, daily: 0, monthly: 0 }) || 1 } : null,
-    doses: [...document.querySelectorAll('#e-doses .rrow')].map(r => ({ time: r.querySelector('.d-time').value, qty: parseFloat(r.querySelector('.d-qty').value) || 1, who: r.querySelector('.d-who').value.trim() })).filter(d => d.time)
+    repeat: Number($('e-repeat').value) > 0 ? { days: Number($('e-repeat').value), qty: numVal('e-repeatQty') || C.stepFor({ unit: $('e-unit').value, daily: 0, monthly: 0 }) || 1 } : null
   };
   const q = $('e-qty').value.trim();
   if (q !== '' || isNew) it.qty = numVal('e-qty');
@@ -493,7 +464,7 @@ function renderHeader(){
 }
 
 function renderAlerts(){
-  const al = C.alerts(S, today(), S.rates).filter(a => a.kind !== 'requests' || tab !== 'req');
+  const al = C.alerts(S, today()).filter(a => a.kind !== 'requests' || tab !== 'req');
   const go = { expired: 'low', expiry: 'low', ending: 'low', finished: 'shop', requests: 'req', shopday: 'shop', bill: 'pay', billLate: 'pay', gas: 'pay', budget: 'pay', budgetOver: 'pay', summary: 'month' };
   const red = { expired: 1, finished: 1, billLate: 1, budgetOver: 1 };
   $('alerts').innerHTML = tab === 'list' || tab === 'shop' ? al.slice(0, 4).map(a => `<div class="alert ${red[a.kind] ? 'red' : ''}" data-act="gotab" data-id="${go[a.kind] || 'list'}">${esc(a.text)}</div>`).join('') : '';
@@ -502,7 +473,7 @@ function renderAlerts(){
 function itemRow(it){
   const low = C.isLow(it);
   const pct = it.monthly > 0 ? Math.min(100, it.qty / it.monthly * 100) : 0;
-  const sub = [daysLeftTxt(it), expiryTxt(it), it.place ? `<span class="tag">📍 ${esc(it.place)}</span>` : ''].join('');
+  const sub = [expiryTxt(it), it.place ? `<span class="tag">📍 ${esc(it.place)}</span>` : ''].join('');
   return `<div class="itemrow"><span class="ico" data-act="edit" data-id="${esc(it.id)}">${esc(C.iconFor(it))}</span><div class="ri-info" data-act="edit" data-id="${esc(it.id)}"><div class="ri-name">${esc(it.name)} ${low ? '<span class="low">• අඩුයි</span>' : ''}</div>`
     + (sub ? `<div class="ri-sub">${sub}</div>` : '')
     + (it.monthly > 0 ? `<div class="ri-sub hide-simple">මාසෙට ${fmt(it.monthly)}${unitTxt(it)}<div class="bar"><i class="${low ? 'lowc' : ''}" style="width:${pct}%"></i></div></div>` : '')
@@ -517,7 +488,6 @@ function renderList(){
     : 'එක ටැප් එකෙන් දවසට උයන ප්‍රමාණය අඩු වෙනවා: ' + cookItems.slice(0, 5).map(i => i.name).join(', ') + (cookItems.length > 5 ? '…' : '');
   const todayPlan = (S.plan || {})[today()] || [];
   const rs2 = (S.recipes || []).slice().sort((a, b) => (todayPlan.includes(b.rid) ? 1 : 0) - (todayPlan.includes(a.rid) ? 1 : 0));
-  renderDoses();
   $('recipeChips').innerHTML = rs2.map(r => `<button class="${todayPlan.includes(r.rid) ? 'planned' : ''}" data-act="cookr" data-id="${esc(r.rid)}"><b>${esc(r.icon)}</b>${esc(r.name)}${todayPlan.includes(r.rid) ? ' 📅' : ''}</button>`).join('') || '<span class="muted">වට්ටෝරු නැහැ — ⚙️ වට්ටෝරු එකෙන් දාන්න</span>';
   const cats = CAT_ORDER.filter(c => c === 'සියල්ල' || S.items.some(i => i.cat === c));
   if (!cats.includes(cat)) cat = 'සියල්ල';
@@ -540,10 +510,8 @@ function renderList(){
 function renderLow(lows){
   const t = today();
   const exp = S.items.map(it => ({ it, e: C.expiryStatus(it, t) })).filter(x => x.e && x.e.level !== 'ok').sort((a, b) => a.e.left - b.e.left);
-  const ending = S.items.filter(it => { const r = S.rates[it.id]; return r && it.qty > 0 && r.daysLeft <= 7 && !C.isLow(it); }).sort((a, b) => S.rates[a.id].daysLeft - S.rates[b.id].daysLeft);
   let h = '';
   if (exp.length) h += `<div class="cathead"><span>⏰ කල් ඉකුත් / ළඟදීම</span><span>${exp.length}</span></div><div class="list">${exp.map(x => itemRow(x.it)).join('')}</div>`;
-  if (ending.length) h += `<div class="cathead"><span>⏳ සතියකින් ඉවර වෙන</span><span>${ending.length}</span></div><div class="list">${ending.map(itemRow).join('')}</div>`;
   h += `<div class="cathead"><span>⚠️ අඩු බඩු</span><span>${lows.length}</span></div>`;
   h += lows.length ? `<div class="list">${lows.sort((a, b) => a.qty - b.qty).map(itemRow).join('')}</div>` : '<div class="card">👍 අඩු බඩු නැහැ!</div>';
   $('view-low').innerHTML = `<div class="card"><h3>⚠️ අවධානය ඕන බඩු</h3><p class="muted">කල් ඉකුත් වෙන, ඉක්මනින් ඉවර වෙන, අඩු වෙලා තියෙන ඒවා. "අඩුයි" සීමාව සහ කල් ඉකුත් දිනය බඩුවේ නම tap කරලා දාන්න.</p></div>` + h;
@@ -659,18 +627,6 @@ function renderMonth(){
   });
   h += '</div>';
   $('view-month').innerHTML = h;
-}
-
-// ---------- 💊 බෙහෙත් ----------
-function renderDoses(){
-  const ds = C.dosesToday(S, today());
-  if (!ds.length) { $('doseCard').style.display = 'none'; return; }
-  const hm = C.nowHM();
-  $('doseCard').style.display = 'block';
-  $('doseCard').innerHTML = '<h3>💊 අද බෙහෙත්</h3>' + ds.map(d => {
-    const late = !d.taken && hm > d.time;
-    return `<div class="dose${d.taken ? ' taken' : ''}"><button class="mini" data-act="dose" data-id="${esc(d.id)}" data-time="${esc(d.time)}">${d.taken ? '☑' : '☐'}</button><div class="ri-info"><div class="ri-name">${esc(d.time)} — ${esc(d.name)} ${fmt(d.qty)}${d.unit ? ' ' + esc(d.unit) : ''}</div><div class="ri-sub">${d.who ? esc(d.who) + ' • ' : ''}${d.taken ? '✓ බිව්වා' + (d.taken.by ? ' (' + esc(d.taken.by) + ')' : '') : late ? '<span class="low">⏰ වෙලාව පැනලා</span>' : 'ඉතිරි ' + fmt(d.stock)}</div></div></div>`;
-  }).join('');
 }
 
 // ---------- 📅 සතියේ කෑම ----------
@@ -1241,7 +1197,6 @@ document.addEventListener('click', async e => {
   else if (act === 'addnamedc') openEdit(null, { name: catSearchText });
   else if (act === 'addrx') addRecipeFromCatalog(id);
   else if (act === 'planToggle') planToggle(id, el.dataset.day);
-  else if (act === 'dose') { const d = C.dosesToday(S, today()).find(x => x.id === id && x.time === el.dataset.time); if (d) { doOp({ op: 'dose', id, time: d.time, taken: !d.taken }); toast(d.taken ? '↩️ අයින් කළා' : '💊 ' + d.name + ' බිව්වා'); } }
   else if (act === 'editr') openRecipe(id);
   else if (act === 'rrowdel') el.closest('.rrow').remove();
   else if (act === 'budget') openBudget();
@@ -1357,7 +1312,7 @@ function obShowNote(t){ const p = document.createElement('p'); p.className = 'lo
 function obHide(){ ob.style.display = 'none'; ob.innerHTML = ''; }
 const obErr = t => { const e = $('obErr'); if (e) e.textContent = t; };
 async function obBusy(btn, fn){ if (btn.disabled) return; btn.disabled = true; const t = btn.textContent; btn.textContent = '⏳ පොඩ්ඩක් ඉන්න…'; obErr(''); try { await fn(); } catch (e) { obErr(errTxt(e)); } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = t; } } }
-const CONSENT = '<label class="ck"><input type="checkbox" id="obOk"><span><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--main)">පෞද්ගලිකත්ව ප්‍රතිපත්තිය</a> බැලුවා. මම දාන දත්ත (බෙහෙත් වෙලාවල් දැම්මොත් ඒවත්) ගෙදර අයට පේන්න server එකේ තියාගන්න එකඟයි.</span></label>';
+const CONSENT = '<label class="ck"><input type="checkbox" id="obOk"><span><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--main)">පෞද්ගලිකත්ව ප්‍රතිපත්තිය</a> බැලුවා. මම දාන දත්ත ගෙදර අයට පේන්න server එකේ තියාගන්න එකඟයි.</span></label>';
 const YOU = '<label for="obWho">ඔයාගේ නම (ගෙදර අයට පේනවා)</label><input id="obWho" maxlength="30" autocomplete="off" placeholder="උදා: අම්මා, තාත්තා, නංගි">';
 
 function obWelcome(){
@@ -1413,7 +1368,7 @@ ob.addEventListener('click', e => {
   if (a === 'doCreate') { const v = guardForm(() => ({ homeName: need1('obHome', 'ගෙදරට නමක් දාන්න'), name: need1('obWho', 'ඔයාගේ නම දාන්න'), starter: $('obStart').checked, consent: consent(), nonce: obNonce })); if (v) obBusy(b, async () => begin(await post('/api/household', v, true))); return; }
   if (a === 'preview') { const c = guardForm(() => need1('obCode', 'කෝඩ් එක දාන්න')); if (!c) return; obCode = pickCode(c);
     obBusy(b, async () => { const p = await post('/api/invite/preview', { code: obCode }, true);
-      obShow(`<h2>🏠 “${esc(p.homeName)}”</h2><p>මේ ගෙදරට එකතු වෙනවද? දැනට ෆෝන් ${p.members}ක් ඉන්නවා. එකතු වුණාම ගෙදර බඩු, වියදම්, බෙහෙත් වෙලාවල් ඔයාටත් පේනවා, ඔයා කරන වෙනස්කම් ඒ අයටත් පේනවා.</p>${YOU}${CONSENT}<button class="btn primary" data-ob="doJoin">✅ එකතු වෙන්න</button><button class="btn" data-ob="back">❌ මේක අපේ ගෙදර නෙවෙයි</button>`); }); return; }
+      obShow(`<h2>🏠 “${esc(p.homeName)}”</h2><p>මේ ගෙදරට එකතු වෙනවද? දැනට ෆෝන් ${p.members}ක් ඉන්නවා. එකතු වුණාම ගෙදර බඩු, වියදම්, බිල්පත් ඔයාටත් පේනවා, ඔයා කරන වෙනස්කම් ඒ අයටත් පේනවා.</p>${YOU}${CONSENT}<button class="btn primary" data-ob="doJoin">✅ එකතු වෙන්න</button><button class="btn" data-ob="back">❌ මේක අපේ ගෙදර නෙවෙයි</button>`); }); return; }
   if (a === 'doJoin') { const v = guardForm(() => ({ code: obCode, name: need1('obWho', 'ඔයාගේ නම දාන්න'), consent: consent(), nonce: obNonce })); if (v) obBusy(b, async () => begin(await post('/api/join', v, true))); return; }
   if (a === 'doRecover') { const v = guardForm(() => ({ code: pickCode(need1('obCode', 'කෝඩ් එක දාන්න')), name: need1('obWho', 'ඔයාගේ නම දාන්න'), consent: consent(), nonce: obNonce })); if (v) obBusy(b, async () => begin(await post('/api/recover', v, true))); return; }
 });
@@ -1436,7 +1391,7 @@ function offerLegacy(migrated){
 }
 function endSession(){
   if (ses) { LS.del(kBase()); LS.del(kQueue()); } LS.del('gb4_session'); LS.del('gb4_rec');
-  epoch++; ses = null; base = null; queue = []; S = null; revoked = false; myName = ''; lastDosesJson = '';
+  epoch++; ses = null; base = null; queue = []; S = null; revoked = false; myName = '';
   try { if (NATIVE && NATIVE.clearAll) NATIVE.clearAll(); else pushNative(); } catch (e) {}
   clearViews();
   render(); obWelcome();
@@ -1449,9 +1404,9 @@ function clearViews(){
 // උත්තරය නැති වුණත් / app එක මැරුණත් ආපහු ඇරියම දත්ත පේන්නේ නැහැ; ඉතිරි ටික තනියම ඉවර කරනවා. නොයැවූ වෙනස්කම් ඒ ගෙදරටම යවනකල් තියාගන්නවා.
 let leaveBusy = false, leaveGone = false;
 function hideHome(){
-  let kept = false; try { if (NATIVE && NATIVE.hideHome) kept = NATIVE.hideHome(JSON.stringify(ses)); else { keepSession(); pushNative(); if (NATIVE && NATIVE.setDoses) NATIVE.setDoses('[]'); } } catch (e) {}
+  let kept = false; try { if (NATIVE && NATIVE.hideHome) kept = NATIVE.hideHome(JSON.stringify(ses)); else { keepSession(); pushNative(); } } catch (e) {}
   if (!LS.set('gb4_session', ses) && !kept) return false;
-  LS.del(kBase()); LS.del('gb4_rec'); epoch++; homeInfo = null; base = null; S = null; myName = ''; lastDosesJson = ''; leaveGone = false;
+  LS.del(kBase()); LS.del('gb4_rec'); epoch++; homeInfo = null; base = null; S = null; myName = ''; leaveGone = false;
   clearViews(); render();
   if (ses.leaving === 'delete') showUnsure(); else if (ses.leaving === 'gone') showGone(); else
   obShow(`<h2>🚪 ගෙදරින් අයින් වෙමින්…</h2><p>ලිස්ට් එක මේ ෆෝන් එකේ දැන් පේන්නේ නැහැ. නෙට් තියෙන වෙලාවක app එක ඇරලා තිබ්බම මේක තනියම ඉවර වෙනවා.</p>${queue.length ? `<p class="low">නොයැවූ වෙනස්කම් ${queue.length}ක් මුලින් ගෙදරට යවනවා.</p>` : ''}
@@ -1470,7 +1425,7 @@ function showUnsure(exists){
     : `<h2>⏳ ගෙදර මැකුණද කියලා තහවුරු නැහැ</h2><p>Server එකෙන් උත්තරයක් ලැබුණේ නැහැ. ලිස්ට් එක මේ ෆෝන් එකේ දැන් පේන්නේ නැහැ. නෙට් ආවම තත්ත්වය බලනවා — තනියම ආයේ මකන්නේ නැහැ.</p><button class="btn primary" data-ob="retry">🔄 දැන් බලන්න</button>`);
 }
 async function askDelete(again){
-  const n = prompt('⚠️ බඩු, වියදම්, බෙහෙත්, backup ඔක්කොම හැමෝටම සදහටම මැකෙනවා. ආපහු ගන්න බැහැ.\n\nමකන්න නම් ගෙදර නම ගහන්න' + (again ? '' : ': ' + ses.home));
+  const n = prompt('⚠️ බඩු, වියදම්, backup ඔක්කොම හැමෝටම සදහටම මැකෙනවා. ආපහු ගන්න බැහැ.\n\nමකන්න නම් ගෙදර නම ගහන්න' + (again ? '' : ': ' + ses.home));
   if (n == null) return;
   if (n.trim() !== ses.home) { obErr(errTxt({ code: 'confirm' })); return toast(errTxt({ code: 'confirm' })); } // වැරදි නමකට ඉල්ලීමක්වත් යන්නේ නැහැ; server එකත් ආයේ බලනවා
   if (leaveBusy) return; leaveBusy = true; const did = ses.did;
