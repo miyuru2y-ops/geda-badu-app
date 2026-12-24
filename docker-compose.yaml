@@ -1,0 +1,16 @@
+# Coolify: New Resource → Public Repository → branch "public" → Build Pack "Docker Compose".
+# APP_SECRET එක Coolify එකම හදලා තියාගන්නවා (Environment Variables වල SERVICE_PASSWORD_64_GEDA). ඒක වෙනස් කළොත් කාටවත් ඇතුළු වෙන්න බැහැ — backup එකක් තියාගන්න.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_URL_APP_3000
+      - APP_SECRET=${SERVICE_PASSWORD_64_GEDA}
+      - DATA_DIR=/app/data
+      - ALLOW_SIGNUP=1
+      - TRUST_PROXY=1
+    volumes:
+      - geda-public-data:/app/data
+volumes:
+  geda-public-data:
