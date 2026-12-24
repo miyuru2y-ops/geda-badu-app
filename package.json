@@ -1,6 +1,6 @@
 {
  "name": "geda-badu-public",
- "version": "4.0.0-rc.3",
+ "version": "4.0.0",
  "private": true,
  "description": "ගෙදර බඩු — public multi-household release candidate",
  "main": "server.js",
